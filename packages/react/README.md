@@ -20,6 +20,6 @@ const columns: ColDef<Person>[] = [
 ```
 
 Requires React 18 or later. Full documentation is in the
-[repository README](../../README.md).
+[repository README](https://github.com/hammad2914/gridfold#readme).
 
 MIT licensed.

@@ -53,13 +53,11 @@ export function People({ people }: { people: Person[] }) {
 
 ## Install
 
-Once the packages are published:
-
 ```sh
 npm install @gridfold/react
 ```
 
-React 18 or later is required. Until then, build from this repository (see [Development](#development)).
+React 18 or later is required.
 
 ## Using it
 

@@ -7,7 +7,7 @@ same version. Before 1.0, a minor version (0.x) may change the API.
 
 Nothing yet.
 
-## 0.1.0 (not published yet)
+## 0.1.0 (2026-12-29)
 
 The first version.
 

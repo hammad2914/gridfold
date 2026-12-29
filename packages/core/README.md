@@ -3,7 +3,7 @@
 The engine under GridFold, with no DOM and no framework: column layout, sorting, filtering, grouping and
 aggregation, selection, cell ranges, editing with undo, pagination and CSV export.
 
-Most people want [`@gridfold/react`](../react), which draws this engine as a React component. Use the
+Most people want [`@gridfold/react`](https://www.npmjs.com/package/@gridfold/react), which draws this engine as a React component. Use the
 core directly to build a grid for another UI library, or to run the same sorting, filtering and grouping
 on a server.
 
@@ -22,6 +22,6 @@ const unsubscribe = store.subscribe(() => draw(store.getRows()));
 ```
 
 `GridStore` implements the `GridApi` interface described in the
-[repository README](../../README.md).
+[repository README](https://github.com/hammad2914/gridfold#readme).
 
 MIT licensed.
