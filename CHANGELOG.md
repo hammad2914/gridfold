@@ -15,6 +15,7 @@ same version. Before 1.0, a minor version (0.x) may change the API.
 - Fixed: dragging down a pinned column also selected the column next to it.
 - Fixed: dragging a selection past the bottom or right edge stopped growing over a scrollbar.
 - Fixed: scrolling while dragging was slow on slow computers and too fast on fast screens.
+- Fixed: grey and accent-coloured text was hard to read on selected cells in the dark theme.
 - `totalRow` adds a row of totals that stays in place at the bottom.
 - `pinnedTopRows` and `pinnedBottomRows` keep rows in place while the others scroll.
 - `contextMenu` opens a menu on a right-click on a cell: cut, copy, paste and CSV export.
@@ -24,7 +25,6 @@ same version. Before 1.0, a minor version (0.x) may change the API.
 - The value-list filter shows every value, however many, and ticking one no longer reads all the rows again.
   The text `moreValues` is gone from `localeText`.
 - A column can be set to an exact width from its menu, so it no longer needs a mouse.
-- Dark theme: grey and accent-coloured text is readable on selected rows and cells.
 - Groups are ordered by the `comparator` of the column they are grouped by.
 - The number filter box reads ranges with thousands separators, such as `1,000..2,000`.
 - `setSelectedIds` keeps one row when `rowSelection` is `'single'`.
