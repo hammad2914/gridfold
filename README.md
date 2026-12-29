@@ -1,5 +1,10 @@
 # GridFold
 
+[![npm version](https://img.shields.io/npm/v/@gridfold/react?label=npm)](https://www.npmjs.com/package/@gridfold/react)
+[![CI](https://img.shields.io/github/actions/workflow/status/hammad2914/gridfold/ci.yml?branch=main&label=CI)](https://github.com/hammad2914/gridfold/actions/workflows/ci.yml)
+[![MIT licence](https://img.shields.io/npm/l/@gridfold/react?label=licence)](https://github.com/hammad2914/gridfold/blob/main/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/hammad2914/gridfold?style=flat&label=stars)](https://github.com/hammad2914/gridfold)
+
 An open-source data grid for React and Next.js. It is written in TypeScript, licensed under MIT, and has
 no runtime dependencies besides React.
 
@@ -290,7 +295,6 @@ These are planned and open for contribution:
 - Right-to-left layout
 - A virtualized list inside the set filter (it lists the first 500 values today and searches the rest)
 - Scaling for grids taller than the browser's maximum element height (several hundred thousand rows at the default row height)
-- Automated browser tests
 
 ## Development
 
@@ -298,10 +302,12 @@ Node 20 or later.
 
 ```sh
 npm install
+npm start          # build everything and open the demo on http://localhost:3210
 npm run build      # build @gridfold/core, then @gridfold/react
 npm test           # unit tests for the engine, server-render tests for the component
 npm run typecheck
-npm run demo       # the Next.js demo, on http://localhost:3210
+npm run demo       # the demo alone, once the packages are built
+npm run demo:build && npm run test:browser   # the demo in Chromium, Firefox and WebKit
 ```
 
 The demo uses the built packages. While working on one, run its watcher in a second terminal, for
@@ -311,6 +317,7 @@ example `npm run dev -w @gridfold/react`, and the demo picks up each rebuild.
 packages/core    the engine: GridStore and everything it computes
 packages/react   the component, its parts (Header, Body, filters, editors…) and styles.css
 apps/demo        the Next.js demo
+e2e              browser tests, which use the demo as a person would
 ```
 
 ## Contributing

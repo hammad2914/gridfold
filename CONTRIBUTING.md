@@ -30,8 +30,8 @@ you are taking one, so two people do not do the same work.
   are at the top of `packages/react/src/styles.css`.
 - **Column width from the keyboard.** Autosize works, but setting an exact width needs a mouse. Start in
   `packages/react/src/Header.tsx` and `ColumnMenu.tsx`.
-- **The first browser tests.** Sorting, filtering, editing and keyboard use are only checked by hand
-  today. Please agree on the tool in an issue first.
+- **More browser tests.** `e2e/grid.spec.ts` covers the basics. Pasting, dragging a header to move or
+  resize it, value-list filters and the other editors have none yet.
 
 Bigger pieces are in the README under [Not built yet](README.md#not-built-yet).
 
@@ -43,10 +43,10 @@ Fork the repository on GitHub, then:
 git clone https://github.com/YOUR-USERNAME/gridfold.git
 cd gridfold
 npm install
-npm run build
-npm test
-npm run demo
+npm start
 ```
+
+`npm start` builds the packages and opens the demo on http://localhost:3210.
 
 Node 20 or later. The repository is an npm workspace: `packages/core`, `packages/react` and `apps/demo`.
 `npm run check` builds, typechecks and tests in one go; it is what the CI runs.
@@ -68,13 +68,28 @@ By sending a pull request you agree that your contribution is licensed under the
 ## What a change needs
 
 1. **Tests.** Engine behaviour gets a test in `packages/core/test`. What the component draws first gets
-   a test in `packages/react/test`, which renders to a string as a server would.
+   a test in `packages/react/test`, which renders to a string as a server would. What happens on a
+   click, a drag or a key press gets a test in `e2e`; see "Browser tests" below.
 2. **Types.** `npm run typecheck` passes. Public options and API methods carry a one-line comment saying
    what they do, because those comments are the reference documentation.
 3. **A look in the browser.** Run the demo and try the change with the mouse and with the keyboard, in
    the light and dark themes.
 4. **The README**, when the change adds or alters something a user of the grid would see, and a line in
    [CHANGELOG.md](CHANGELOG.md) under "Unreleased".
+
+## Browser tests
+
+The tests in `e2e` use the built demo in Chromium, Firefox and WebKit, the engine of Safari. They run on
+every pull request, so running them yourself is optional:
+
+```sh
+npx playwright install      # once, to download the test browsers
+npm run demo:build          # after every change to the code
+npm run test:browser        # add -- --project=chromium for one browser, or -- --ui to watch
+```
+
+Find things the way a person or a screen reader would, by role and name. `e2e/demo-page.ts` has the
+common ones.
 
 ## How the code is laid out
 

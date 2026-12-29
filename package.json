@@ -18,10 +18,12 @@
     "apps/*"
   ],
   "scripts": {
+    "start": "npm run build && npm run demo",
     "build": "npm run build -w @gridfold/core && npm run build -w @gridfold/react",
-    "typecheck": "npm run typecheck -w @gridfold/core && npm run typecheck -w @gridfold/react",
+    "typecheck": "npm run typecheck -w @gridfold/core && npm run typecheck -w @gridfold/react && tsc -p e2e/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:browser": "playwright test",
     "check": "npm run build && npm run typecheck && npm test",
     "demo": "npm run dev -w demo",
     "demo:build": "npm run build && npm run build -w demo",
@@ -29,6 +31,7 @@
     "version:set": "node scripts/set-version.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "tsup": "^9.0.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
