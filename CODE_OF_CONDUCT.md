@@ -24,7 +24,7 @@ other in issues, pull requests, discussions and anywhere else the project is tal
 
 If someone's behaviour is a problem, tell the maintainers privately.
 
-> **Contact:** _to be added by the maintainers before the repository is made public._
+> **Contact:** [ch.hammad2914@gmail.com](mailto:ch.hammad2914@gmail.com)
 
 Reports are kept confidential. Maintainers will look into each one and may remove comments, close
 threads, or block a person from the project, for a time or for good.
