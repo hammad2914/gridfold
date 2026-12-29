@@ -179,6 +179,7 @@ function Rating({ value, onValueChange, stopEditing }: CellEditorProps<Person, n
 | `rowSelection` | `'single'`, `'multiple'`, or `{ mode, checkboxes, headerCheckbox, selectAll, enableClickSelection }` |
 | `isRowSelectable` | Which rows can be selected |
 | `cellSelection` | Turns on cell ranges, copy and paste |
+| `fillHandle` | With `cellSelection`, adds a handle to the corner of the selected range. Drag it to copy the values over other cells |
 | `sortingOrder`, `suppressMultiSort` | Sorting behaviour |
 | `quickFilterText`, `isExternalFilterPresent`, `doesExternalFilterPass` | Filtering from outside the grid |
 | `groupDefaultExpanded`, `showGroupedColumns`, `showGroupBar` | Grouping behaviour |
@@ -263,6 +264,7 @@ reach them.
 | Space | Select the row, or tick a checkbox cell |
 | Delete | Clear the selected cells that are editable |
 | Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V | Select all, copy, cut, paste |
+| Ctrl+D | With `fillHandle`, copy the top row of the selected range into the rows below it |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | In a header: ←, → | Move between headers. Enter sorts, Alt+↓ opens the column menu (sort, filter, pin, move left or right, autosize, group, hide), ↓ goes to the rows |
 | In a menu: ↑, ↓, Home, End | Move between items. Enter chooses, Escape closes and returns to the header |
@@ -290,7 +292,9 @@ These are planned and open for contribution:
 - Row spanning, pinned (frozen) rows and a grand-total row
 - A server-side row model and infinite loading, for data that does not fit in the browser
 - Tree data and pivoting
-- Excel export, a fill handle, and a right-click menu
+- Excel export and a right-click menu
+- Continuing a series (1, 2, 3 or dates) with the fill handle, which copies values today
+- Filling up or sideways, or repeating several rows, from the keyboard (Ctrl+D copies one row down)
 - Setting a column to an exact width from the keyboard (autosize works; dragging needs a mouse)
 - Right-to-left layout
 - A virtualized list inside the set filter (it lists the first 500 values today and searches the rest)

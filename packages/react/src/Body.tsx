@@ -2,6 +2,7 @@ import {
   getPath,
   rangeBounds,
   type CellParams,
+  type CellPosition,
   type Column,
   type DisplayedColumns,
   type GridStore,
@@ -15,6 +16,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ComponentType,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
@@ -73,7 +75,8 @@ function parseSignature(signature: string): RangeSegment[] {
   return segments;
 }
 
-function rangeClass(segments: RangeSegment[], colIndex: number): string {
+/** Classes for a cell inside a range (`range`), or inside the cells a fill would cover (`fill`). */
+function rangeClass(segments: RangeSegment[], colIndex: number, name: 'range' | 'fill'): string {
   let inside = false;
   let top = false;
   let right = false;
@@ -88,7 +91,8 @@ function rangeClass(segments: RangeSegment[], colIndex: number): string {
     if (colIndex === s.right) right = true;
   }
   if (!inside) return '';
-  return `gf-cell-range${top ? ' gf-range-t' : ''}${right ? ' gf-range-r' : ''}${bottom ? ' gf-range-b' : ''}${left ? ' gf-range-l' : ''}`;
+  const edge = (on: boolean, side: string) => (on ? ` gf-${name}-${side}` : '');
+  return `gf-cell-${name}${edge(top, 't')}${edge(right, 'r')}${edge(bottom, 'b')}${edge(left, 'l')}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -107,6 +111,9 @@ interface CellProps {
   editing: boolean;
   editKey: string | null;
   rangeClass: string;
+  fillClass: string;
+  /** This cell is the corner of the selected range, and carries the fill handle. */
+  fillHandle: boolean;
   /** 0 none, 1 some, 2 all: the row's selection, for the checkbox column. */
   selectState: 0 | 1 | 2;
   expanded: boolean;
@@ -169,7 +176,8 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
     props.focused && 'gf-cell-focused',
     props.editing && 'gf-cell-editing',
     editable && 'gf-cell-editable',
-    props.rangeClass
+    props.rangeClass,
+    props.fillClass
   );
   if (def.cellClass) {
     const extra = typeof def.cellClass === 'function' ? def.cellClass(params) : def.cellClass;
@@ -280,6 +288,7 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
       title={tooltip}
     >
       {content}
+      {props.fillHandle && <span className="gf-fill-handle" aria-hidden="true" />}
     </div>
   );
 });
@@ -306,6 +315,8 @@ interface RowProps {
   editingColId: string | null;
   editKey: string | null;
   rangeSig: string;
+  fillSig: string;
+  fillHandleColId: string | null;
   /** The column that carries the master/detail button, or null when the feature is off. */
   toggleColId: string | null;
   viewportWidth: number;
@@ -363,10 +374,11 @@ const Row = memo(function Row(props: RowProps): ReactElement {
   }
   const rowStyle = options.getRowStyle?.(rowParams);
   const segments = parseSignature(props.rangeSig);
+  const fillSegments = parseSignature(props.fillSig);
 
   const renderSection = (columns: Column[], from: number, to: number): ReactNode[] => {
     const cells: ReactNode[] = [];
-    const draw = (column: Column, width: number) => {
+    const draw = (column: Column, width: number, covered: Column[] = [column]) => {
       const toggle: 0 | 1 | 2 =
         props.toggleColId === column.colId && node.kind === 'data' ? (props.master ? 2 : 1) : 0;
       cells.push(
@@ -382,7 +394,9 @@ const Row = memo(function Row(props: RowProps): ReactElement {
           focused={props.focusedColId === column.colId}
           editing={props.editingColId === column.colId}
           editKey={props.editingColId === column.colId ? props.editKey : null}
-          rangeClass={rangeClass(segments, column.index)}
+          rangeClass={rangeClass(segments, column.index, 'range')}
+          fillClass={rangeClass(fillSegments, column.index, 'fill')}
+          fillHandle={covered.some((c) => c.colId === props.fillHandleColId)}
           selectState={column.isSelection ? props.selectState : 0}
           expanded={column.isAutoGroup || toggle === 2 ? props.expanded : false}
           toggle={toggle}
@@ -401,7 +415,7 @@ const Row = memo(function Row(props: RowProps): ReactElement {
           Math.max(1, Math.floor(column.def.colSpan(store.getCellParams(node, column.colId)!) || 1))
         );
         for (let k = 1; k < span; k++) width += columns[i + k]!.width;
-        draw(column, width);
+        draw(column, width, columns.slice(i, i + span));
         i += span - 1;
         continue;
       }
@@ -471,7 +485,11 @@ const INTERACTIVE = 'input, textarea, select, button, a[href], [contenteditable=
 export function Body(props: BodyProps): ReactElement {
   const { store, range, viewportRef } = props;
   const bodyRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  /** What the drag under way does with each cell it reaches, or null when there is none. */
+  const dragTo = useRef<((cell: CellPosition) => void) | null>(null);
+  const skipClick = useRef(false);
+  /** The cell the fill handle has been dragged to. */
+  const [fillTo, setFillTo] = useState<CellPosition | null>(null);
 
   const rows = store.getRows();
   const layout = store.getRowLayout();
@@ -486,6 +504,7 @@ export function Body(props: BodyProps): ReactElement {
   const renderVersion = store.getRenderVersion();
   const cellSelection = !!store.getOption('cellSelection');
   const masterDetail = !!store.getOption('masterDetail');
+  const canFill = cellSelection && !!store.getOption('fillHandle') && !editing;
 
   const bounds = useMemo(() => {
     // One selected cell is shown by the focus ring alone.
@@ -498,6 +517,20 @@ export function Body(props: BodyProps): ReactElement {
     }
     return list;
   }, [ranges, displayed]);
+
+  const fillBounds = useMemo(() => {
+    const target = fillTo ? store.getFillRange(fillTo.rowIndex, fillTo.colId) : null;
+    const b = target ? rangeBounds(target, displayed) : null;
+    return b ? [b] : [];
+  }, [store, fillTo, ranges, displayed]);
+
+  // The handle sits on the last cell of the range, when the range has a column that can be edited.
+  const fillCorner = useMemo(() => {
+    if (!canFill || ranges.length !== 1) return null;
+    const b = rangeBounds(ranges[0]!, displayed);
+    if (!b || !displayed.all.slice(b.left, b.right + 1).some((c) => c.def.editable)) return null;
+    return { rowIndex: Math.min(b.bottom, rows.length - 1), colId: displayed.all[b.right]!.colId };
+  }, [canFill, ranges, displayed, rows.length]);
 
   const toggleColId = useMemo(() => {
     if (!masterDetail) return null;
@@ -538,15 +571,22 @@ export function Body(props: BodyProps): ReactElement {
     return !!control && cell.contains(control);
   };
 
-  const startDragSelect = (event: ReactMouseEvent) => {
+  /** Follows the pointer from cell to cell, scrolling at the edges, until the button is let go. */
+  const startDrag = (
+    event: ReactMouseEvent,
+    onCell: (cell: CellPosition) => void,
+    onEnd?: (released: boolean) => void
+  ): (() => void) | undefined => {
     const viewport = viewportRef.current;
     if (!viewport) return;
-    dragging.current = true;
+    dragTo.current = onCell;
     const origin = { x: event.clientX, y: event.clientY };
     let x = origin.x;
     let y = origin.y;
     let moved = false;
     let frame = 0;
+    // A drag inside a pinned section scrolls sideways only once it has left that section.
+    let inCenter = false;
 
     const tick = () => {
       frame = requestAnimationFrame(tick);
@@ -555,41 +595,115 @@ export function Body(props: BodyProps): ReactElement {
       const d = store.getDisplayedColumns();
       const edge = 24;
       const speed = 18;
+      // The part of the viewport that shows cells, without its scrollbars.
+      const right = rect.left + viewport.clientLeft + viewport.clientWidth;
+      const bottom = rect.top + viewport.clientTop + viewport.clientHeight;
+      const centerLeft = rect.left + d.leftWidth;
+      const centerRight = right - d.rightWidth;
+      if (origin.x < centerLeft) inCenter ||= x >= centerLeft + edge;
+      else if (origin.x > centerRight) inCenter ||= x <= centerRight - edge;
+      else inCenter = true;
+      // A drag may begin beside an edge. It scrolls that way only once it has clearly gone that way,
+      // or when the pointer is at the end of the window and can go no further.
+      const goneUp = origin.y - y > edge || (y <= 0 && y < origin.y);
+      const goneDown = y - origin.y > edge || (y >= window.innerHeight - 1 && y > origin.y);
+      const goneLeft = origin.x - x > edge || (x <= 0 && x < origin.x);
+      const goneRight = x - origin.x > edge || (x >= window.innerWidth - 1 && x > origin.x);
       let dx = 0;
       let dy = 0;
-      if (y < rect.top + props.headerHeight + edge) dy = -speed;
-      else if (y > rect.bottom - edge) dy = speed;
-      if (x < rect.left + d.leftWidth + edge) dx = -speed;
-      else if (x > rect.right - d.rightWidth - edge) dx = speed;
+      if (goneUp && y < rect.top + props.headerHeight + edge) dy = -speed;
+      else if (goneDown && y > bottom - edge) dy = speed;
+      if (inCenter && goneLeft && x < centerLeft + edge) dx = -speed;
+      else if (inCenter && goneRight && x > centerRight - edge) dx = speed;
       if (dx === 0 && dy === 0) return;
-      // Near an edge: scroll, and stretch the selection to whatever cell is now under the pointer.
+      // Near an edge: scroll, and carry on to whatever cell is now under the pointer.
+      const { scrollLeft } = viewport;
       viewport.scrollBy(dx, dy);
-      const px = Math.min(Math.max(x, rect.left + d.leftWidth + 2), rect.right - d.rightWidth - 2);
-      const py = Math.min(Math.max(y, rect.top + props.headerHeight + 2), rect.bottom - 2);
+      const scrolledX = viewport.scrollLeft !== scrollLeft;
+      const px = scrolledX
+        ? Math.min(Math.max(x, centerLeft + 2), centerRight - 2)
+        : Math.min(Math.max(x, rect.left + 2), right - 2);
+      const py = Math.min(Math.max(y, rect.top + props.headerHeight + 2), bottom - 2);
       const cell = cellAt(document.elementFromPoint(px, py));
-      if (cell) store.extendRangeTo(cell.rowIndex, cell.colId);
+      if (cell) onCell(cell);
     };
 
     const onMove = (e: MouseEvent) => {
+      // The button was let go where the page could not see it, in another window for example.
+      if ((e.buttons & 1) === 0) {
+        stop();
+        onEnd?.(false);
+        return;
+      }
       x = e.clientX;
       y = e.clientY;
       if (!moved && (Math.abs(x - origin.x) > 4 || Math.abs(y - origin.y) > 4)) moved = true;
     };
-    const onUp = () => {
-      dragging.current = false;
+    const stop = () => {
+      dragTo.current = null;
       cancelAnimationFrame(frame);
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseup', onUp);
     };
+    const onUp = () => {
+      stop();
+      onEnd?.(true);
+    };
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
     frame = requestAnimationFrame(tick);
+    return stop;
+  };
+
+  const startDragSelect = (event: ReactMouseEvent) => {
+    startDrag(event, (cell) => store.extendRangeTo(cell.rowIndex, cell.colId));
+  };
+
+  const startDragFill = (event: ReactMouseEvent) => {
+    // Keeps the browser from selecting text, and the focus where it is.
+    event.preventDefault();
+    let target: CellPosition | null = null;
+    const allowClicks = () => setTimeout(() => (skipClick.current = false));
+    document.addEventListener('mouseup', allowClicks, { once: true });
+    const finish = () => {
+      setFillTo(null);
+      document.removeEventListener('keydown', onKey, true);
+    };
+    const stop = startDrag(
+      event,
+      ({ rowIndex, colId }) => {
+        if (target && target.rowIndex === rowIndex && target.colId === colId) return;
+        target = { rowIndex, colId };
+        setFillTo(target);
+        // Coming back and letting go over the cell the drag began in is not a click on that cell.
+        skipClick.current = true;
+      },
+      (released) => {
+        finish();
+        if (!released) allowClicks();
+        else if (target) store.fillRangeTo(target.rowIndex, target.colId);
+        props.requestCellFocus();
+      }
+    );
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Escape gives up the fill, and only that: the range stays selected.
+      e.preventDefault();
+      e.stopPropagation();
+      stop?.();
+      finish();
+    };
+    document.addEventListener('keydown', onKey, true);
   };
 
   const onMouseDown = (event: ReactMouseEvent) => {
     if (event.button !== 0) return;
     const cell = cellAt(event.target);
     if (!cell) return;
+    if (event.target instanceof Element && event.target.classList.contains('gf-fill-handle')) {
+      startDragFill(event);
+      return;
+    }
     const current = store.getEditingCell();
     if (current && current.colId === cell.colId && store.getRowIndex(current.rowId) === cell.rowIndex) return;
     if (store.getColumn(cell.colId)?.def.suppressNavigable) return;
@@ -608,9 +722,9 @@ export function Body(props: BodyProps): ReactElement {
   };
 
   const onMouseOver = (event: ReactMouseEvent) => {
-    if (!dragging.current) return;
+    if (!dragTo.current) return;
     const cell = cellAt(event.target);
-    if (cell) store.extendRangeTo(cell.rowIndex, cell.colId);
+    if (cell) dragTo.current(cell);
   };
 
   const fire = (
@@ -636,6 +750,7 @@ export function Body(props: BodyProps): ReactElement {
   };
 
   const onClick = (event: ReactMouseEvent) => {
+    if (skipClick.current) return;
     const cell = cellAt(event.target);
     const node = cell ? rows[cell.rowIndex] : undefined;
     if (!cell || !node) return;
@@ -669,7 +784,7 @@ export function Body(props: BodyProps): ReactElement {
   return (
     <div
       ref={bodyRef}
-      className="gf-body"
+      className={cx('gf-body', fillTo && 'gf-body-filling')}
       role="rowgroup"
       style={{ height: layout.totalHeight }}
       onMouseDown={onMouseDown}
@@ -710,6 +825,8 @@ export function Body(props: BodyProps): ReactElement {
             editingColId={editing && editingIndex === index ? editing.colId : null}
             editKey={editing && editingIndex === index ? editing.initialKey : null}
             rangeSig={bounds.length > 0 ? rangeSignature(bounds, index) : ''}
+            fillSig={fillBounds.length > 0 ? rangeSignature(fillBounds, index) : ''}
+            fillHandleColId={fillCorner && fillCorner.rowIndex === index ? fillCorner.colId : null}
             toggleColId={toggleColId}
             viewportWidth={props.viewportWidth}
             hasColSpan={props.hasColSpan}

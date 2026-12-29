@@ -35,6 +35,20 @@ export class DemoPage {
     return this.header(name).getByRole('button', { name, exact: true });
   }
 
+  /** Presses the mouse on one thing and moves it to a cell. The button stays down. */
+  async drag(from: Locator, to: Locator): Promise<void> {
+    const a = (await from.boundingBox())!;
+    const b = (await to.boundingBox())!;
+    await this.page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await this.page.mouse.down();
+    await this.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  }
+
+  /** The square in the corner of the selected cells. */
+  get fillHandle(): Locator {
+    return this.grid.locator('.gf-fill-handle');
+  }
+
   /** Opens a column's menu from the keyboard. */
   async openMenu(name: string): Promise<Locator> {
     await this.headerLabel(name).focus();

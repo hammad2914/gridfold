@@ -343,7 +343,7 @@ export interface RowSelectionOptions {
 /* Events                                                              */
 /* ------------------------------------------------------------------ */
 
-export type ChangeSource = 'edit' | 'paste' | 'clear' | 'api' | 'undo' | 'redo';
+export type ChangeSource = 'edit' | 'paste' | 'fill' | 'clear' | 'api' | 'undo' | 'redo';
 
 export interface CellValueChangedEvent<TData = any, TValue = any> extends CellParams<TData, TValue> {
   oldValue: TValue;
@@ -448,6 +448,11 @@ export interface GridOptions<TData = any> {
   isRowSelectable?: (node: RowNode<TData>) => boolean;
   /** Lets the user select ranges of cells, copy them and paste into them. */
   cellSelection?: boolean;
+  /**
+   * Adds a handle to the corner of the selected range. Dragging it copies the range's values over the
+   * cells it passes; Ctrl+D copies the top row of the range down. Needs `cellSelection`.
+   */
+  fillHandle?: boolean;
 
   /** Order a header click cycles through. Default ['asc', 'desc', null]. */
   sortingOrder?: (SortDirection | null)[];
@@ -666,6 +671,13 @@ export interface GridApi<TData = any> {
   getRangesAsText(): string;
   pasteText(text: string): void;
   clearRangeCells(): void;
+  /**
+   * Copies the selected range out to a cell above, below or beside it, repeating its values.
+   * Only editable cells are changed. Needs exactly one selected range.
+   */
+  fillRangeTo(rowIndex: number, colId: string): void;
+  /** Copies the top row of each selected range into the rows below it. */
+  fillDown(): void;
   ensureIndexVisible(rowIndex: number): void;
   ensureColumnVisible(colId: string): void;
 

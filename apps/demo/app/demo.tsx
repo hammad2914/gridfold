@@ -306,6 +306,7 @@ export function Demo() {
               Type on a Salary or Bonus cell to change it. Total pay follows, and <kbd>Ctrl</kbd> <kbd>Z</kbd> takes it
               back.
             </li>
+            <li>Click a Salary and drag the small square in its corner down, to copy it into the cells below.</li>
             <li>Open a person with the arrow beside their name to see their projects.</li>
             <li>
               Filter under any header. Under Salary, try <kbd>&gt;90000</kbd> or <kbd>50000..60000</kbd>.
@@ -394,6 +395,7 @@ export function Demo() {
             quickFilterText={quickFilter}
             rowSelection={SELECTION}
             cellSelection
+            fillHandle
             showGroupBar
             statusBar
             masterDetail

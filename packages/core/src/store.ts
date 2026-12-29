@@ -25,6 +25,7 @@ import type {
   CellPosition,
   CellRange,
   ChangeSource,
+  ColDef,
   Column,
   ColumnState,
   CsvExportParams,
@@ -2052,6 +2053,128 @@ export class GridStore<TData = any> implements GridApi<TData> {
     }
   }
 
+  /**
+   * The cells a fill out to a cell would cover: whole rows above or below the selected range, or
+   * whole columns beside it, whichever way the cell lies further. Null inside the range.
+   */
+  getFillRange(rowIndex: number, colId: string): CellRange | null {
+    const range = this.state.ranges.length === 1 ? this.state.ranges[0]! : null;
+    const displayed = this.getDisplayedColumns();
+    const bounds = range ? rangeBounds(range, displayed) : null;
+    const target = displayed.byId.get(colId);
+    if (!bounds || !target) return null;
+    const row = Math.min(Math.max(0, rowIndex), this.getRows().length - 1);
+    const rowsAway = Math.max(bounds.top - row, row - bounds.bottom, 0);
+    const colsAway = Math.max(bounds.left - target.index, target.index - bounds.right, 0);
+    if (rowsAway === 0 && colsAway === 0) return null;
+
+    let { top, bottom, left, right } = bounds;
+    if (rowsAway >= colsAway) {
+      if (row > bounds.bottom) [top, bottom] = [bounds.bottom + 1, row];
+      else [top, bottom] = [row, bounds.top - 1];
+    } else if (target.index > bounds.right) [left, right] = [bounds.right + 1, target.index];
+    else [left, right] = [target.index, bounds.left - 1];
+    return {
+      startRow: top,
+      endRow: bottom,
+      startColId: displayed.all[left]!.colId,
+      endColId: displayed.all[right]!.colId,
+    };
+  }
+
+  /** The data rows and the columns of a rectangle: what a fill reads from and writes to. */
+  private fillArea(bounds: RangeBounds): { nodes: RowNode<TData>[]; columns: Column<TData>[] } {
+    return {
+      nodes: this.getRows()
+        .slice(Math.max(0, bounds.top), bounds.bottom + 1)
+        .filter((node) => node.kind === 'data'),
+      columns: this.getDisplayedColumns()
+        .all.slice(bounds.left, bounds.right + 1)
+        .filter((column) => !column.isSelection && !column.isAutoGroup),
+    };
+  }
+
+  /**
+   * Writes the values of `from` over `to`, repeating them. Before the source (above it, or to its
+   * left) they are laid backwards from its edge, so the pattern carries on without a break.
+   */
+  private fill(from: RangeBounds, to: RangeBounds): void {
+    const source = this.fillArea(from);
+    const target = this.fillArea(to);
+    const rowCount = source.nodes.length;
+    const colCount = source.columns.length;
+    if (rowCount === 0 || colCount === 0) return;
+    const resolved = this.getResolved();
+    // Read first: writing a cell may change what another one computes.
+    const values = source.nodes.map((node) =>
+      source.columns.map((column) => this.valueOf(resolved.byId.get(column.colId)!, node))
+    );
+    const rowShift = to.top < from.top ? rowCount - (target.nodes.length % rowCount) : 0;
+    const colShift = to.left < from.left ? colCount - (target.columns.length % colCount) : 0;
+
+    this.runChangeBatch(() => {
+      target.nodes.forEach((node, r) => {
+        target.columns.forEach((column, c) => {
+          if (!this.isCellEditable(node, column.colId)) return;
+          const sourceCol = (c + colShift) % colCount;
+          let value = values[(r + rowShift) % rowCount]![sourceCol];
+          if (value != null && source.columns[sourceCol]!.colId !== column.colId) {
+            value = this.convertForColumn(value, resolved.byId.get(column.colId)!, node);
+          }
+          this.setCellValue(node, column.colId, value, 'fill');
+        });
+      });
+    });
+  }
+
+  /** A value from one column, as another column holds it. */
+  private convertForColumn(value: unknown, into: ResolvedColumn<TData>, node: RowNode<TData>): unknown {
+    const oldValue = this.valueOf(into, node);
+    if (typeof value !== 'string' && !into.def.valueParser) {
+      const type = this.inputType(into.def, oldValue) ?? (typeof oldValue === 'string' ? 'text' : null);
+      const kind = value instanceof Date ? 'date' : typeof value;
+      // A date column may hold its dates as text; then a Date has to become text too.
+      if (type === null || (type === kind && !(kind === 'date' && typeof oldValue === 'string'))) return value;
+    }
+    // Year first, because the usual text of a date depends on the user's language.
+    return this.parseInput(into, node, value instanceof Date ? isoDay(value) : defaultFormat(value));
+  }
+
+  fillRangeTo(rowIndex: number, colId: string): void {
+    const displayed = this.getDisplayedColumns();
+    const target = this.getFillRange(rowIndex, colId);
+    const to = target ? rangeBounds(target, displayed) : null;
+    const from = to ? rangeBounds(this.state.ranges[0]!, displayed) : null;
+    if (!from || !to) return;
+    this.batch(() => {
+      this.fill(from, to);
+      this.commitFocus(this.state.focusedCell, [
+        {
+          startRow: Math.min(from.top, to.top),
+          endRow: Math.max(from.bottom, to.bottom),
+          startColId: displayed.all[Math.min(from.left, to.left)]!.colId,
+          endColId: displayed.all[Math.max(from.right, to.right)]!.colId,
+        },
+      ]);
+    });
+  }
+
+  fillDown(): void {
+    const displayed = this.getDisplayedColumns();
+    const rows = this.getRows();
+    this.runChangeBatch(() => {
+      for (const range of this.state.ranges) {
+        const bounds = rangeBounds(range, displayed);
+        if (!bounds) continue;
+        // The first row with data in it: a range may start on a group row.
+        let first = Math.max(0, bounds.top);
+        while (first < bounds.bottom && rows[first]?.kind !== 'data') first++;
+        if (first >= bounds.bottom) continue;
+        this.fill({ ...bounds, top: first, bottom: first }, { ...bounds, top: first + 1 });
+      }
+    });
+  }
+
   /** Empties every editable cell in the ranges, or the focused cell (Delete). */
   clearRangeCells(): void {
     this.runChangeBatch(() => {
@@ -2128,6 +2251,14 @@ export class GridStore<TData = any> implements GridApi<TData> {
     });
   }
 
+  /** The kind of value a cell takes, as far as the column and the value it holds now tell; else null. */
+  private inputType(def: ColDef<TData>, oldValue: unknown): ColDef<TData>['cellDataType'] | null {
+    if (def.cellDataType) return def.cellDataType;
+    if (typeof oldValue === 'number' || def.cellEditor === 'number' || def.filter === 'number') return 'number';
+    if (typeof oldValue === 'boolean' || def.cellEditor === 'checkbox') return 'boolean';
+    return oldValue instanceof Date ? 'date' : null;
+  }
+
   /** Turns what an editor or the clipboard produced into the column's kind of value. */
   private parseInput(resolved: ResolvedColumn<TData>, node: RowNode<TData>, input: unknown): unknown {
     const def = resolved.def;
@@ -2146,17 +2277,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
     }
     if (typeof input !== 'string') return input;
 
-    const type =
-      def.cellDataType ??
-      (typeof oldValue === 'number' || def.cellEditor === 'number' || def.filter === 'number'
-        ? 'number'
-        : typeof oldValue === 'boolean' || def.cellEditor === 'checkbox'
-          ? 'boolean'
-          : oldValue instanceof Date
-            ? 'date'
-            : 'text');
     const text = input.trim();
-    switch (type) {
+    switch (this.inputType(def, oldValue)) {
       case 'number': {
         if (text === '') return null;
         const n = Number(text.replace(/,/g, ''));
@@ -2389,6 +2511,13 @@ function sameList<T>(a: readonly T[], b: readonly T[], equal: (x: T, y: T) => bo
 
 function sameSortItem(a: SortItem, b: SortItem): boolean {
   return a.colId === b.colId && a.sort === b.sort;
+}
+
+/** A date as 2026-03-04, in local time. */
+function isoDay(date: Date): string {
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number, length: number) => String(n).padStart(length, '0');
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
 }
 
 function sameRange(a: CellRange, b: CellRange): boolean {

@@ -5,7 +5,11 @@ same version. Before 1.0, a minor version (0.x) may change the API.
 
 ## Unreleased
 
-Nothing yet.
+- A fill handle: with `fillHandle`, drag the corner of the selected cells to copy their values over the
+  cells above, below or beside them. Ctrl+D fills down from the keyboard, Escape gives up a drag, and one
+  undo takes the whole fill back. In code: `fillRangeTo` and `fillDown`.
+- Fixed: dragging down a pinned column also selected the column next to it.
+- Fixed: dragging a selection past the bottom or right edge stopped growing over a scrollbar.
 
 ## 0.1.0 (2026-12-29)
 

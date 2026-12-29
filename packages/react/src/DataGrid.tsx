@@ -433,6 +433,10 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
         event.preventDefault();
         writeClipboard(store.getRangesAsText());
         if (letter === 'x') store.clearRangeCells();
+      } else if (letter === 'd') {
+        if (!store.getOption('fillHandle') || !store.getOption('cellSelection')) return;
+        event.preventDefault();
+        store.fillDown();
       } else if (letter === 'z') {
         event.preventDefault();
         if (event.shiftKey) store.redo();

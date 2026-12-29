@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SELECTION_COLUMN_ID, parseTsv, toCsv, toTsv } from '../src';
+import { GridStore, SELECTION_COLUMN_ID, parseTsv, toCsv, toTsv } from '../src';
 import { makeStore, itemColumns, shownIds } from './fixtures';
 
 describe('columns', () => {
@@ -391,6 +391,128 @@ describe('focus, ranges and clipboard', () => {
     expect([1, 2, 3].map((id) => store.getRowNode(id)!.data!.stock)).toEqual([9, 9, 9]);
     store.clearRangeCells();
     expect([1, 2, 3].map((id) => store.getRowNode(id)!.data!.stock)).toEqual([null, null, null]);
+  });
+
+  const stocks = (store: ReturnType<typeof makeStore>) => [1, 2, 3, 4, 5, 6, 7, 8].map((id) => store.getRowNode(id)!.data!.stock);
+
+
+  it('fills down by repeating the range, as one undo step', () => {
+    const sources: string[] = [];
+    const store = makeStore({ cellSelection: true, onCellValueChanged: (e) => sources.push(e.source) });
+    const before = stocks(store);
+    store.setFocusedCell(0, 'stock');
+    store.extendRangeTo(1, 'stock');
+    store.fillRangeTo(6, 'stock');
+    expect(stocks(store)).toEqual([120, 80, 120, 80, 120, 80, 120, 500]);
+    expect(new Set(sources)).toEqual(new Set(['fill']));
+    expect(store.getCellRanges()).toEqual([{ startRow: 0, startColId: 'stock', endRow: 6, endColId: 'stock' }]);
+    expect(store.getFocusedCell()).toEqual({ rowIndex: 0, colId: 'stock' });
+    store.undo();
+    expect(stocks(store)).toEqual(before);
+    store.redo();
+    expect(stocks(store)[6]).toBe(120);
+  });
+
+  it('fills up with the pattern unbroken, and copies an empty cell as empty', () => {
+    const store = makeStore({ cellSelection: true });
+    store.setFocusedCell(3, 'stock');
+    store.extendRangeTo(4, 'stock');
+    store.fillRangeTo(0, 'stock');
+    expect(stocks(store).slice(0, 5)).toEqual([45, 300, 45, 300, 45]);
+
+    const other = makeStore({ cellSelection: true });
+    other.setFocusedCell(2, 'stock');
+    other.fillRangeTo(3, 'stock');
+    expect(stocks(other)[3]).toBeNull();
+  });
+
+  it('fills sideways into columns of another kind, and skips cells that are not editable', () => {
+    const store = makeStore({ cellSelection: true });
+    const row = store.getRowNode(1)!.data!;
+    store.setFocusedCell(0, 'stock');
+    store.fillRangeTo(0, 'name');
+    // A number becomes text in a text column; country lies between them and is not editable.
+    expect([row.name, row.country, row.stock]).toEqual(['120', 'Spain', 120]);
+    store.undo();
+    store.setFocusedCell(0, 'name');
+    store.fillRangeTo(0, 'price');
+    // Text that is no number leaves a number column alone.
+    expect([row.stock, row.price]).toEqual([120, 4.5]);
+  });
+
+  it('keeps numbers and dates what they are when filling sideways', () => {
+    const day = new Date(2026, 2, 4);
+    const row = { id: 1, from: day as unknown, empty: null, held: new Date(2026, 0, 1), text: '2026-01-01', word: 'a' };
+    const names = ['from', 'empty', 'held', 'text', 'word'];
+    const store = new GridStore<any>({
+      columnDefs: names.map((field) => ({ field, editable: true, ...(field === 'text' && { cellDataType: 'date' }) })),
+      rowData: [row],
+      getRowId: ({ data }) => data.id,
+      cellSelection: true,
+    });
+    store.setFocusedCell(0, 'from');
+    store.fillRangeTo(0, 'word');
+    expect(row).toEqual({ id: 1, from: day, empty: day, held: day, text: '2026-03-04', word: '2026-03-04' });
+    store.undo();
+    row.from = 5;
+    store.setFocusedCell(0, 'from');
+    store.fillRangeTo(0, 'empty');
+    expect(row.empty).toBe(5);
+  });
+
+  it('leaves the group column out of a fill', () => {
+    const store = makeStore({ cellSelection: true, groupDefaultExpanded: -1 });
+    store.setRowGroupColumns(['country']);
+    const index = store.getRows().findIndex((node) => node.kind === 'data');
+    const group = store.getDisplayedColumns().all.find((column) => column.isAutoGroup)!;
+    const data = store.getRows()[index]!.data!;
+    store.setCellRanges([{ startRow: index, endRow: index, startColId: group.colId, endColId: 'stock' }]);
+    store.fillRangeTo(index, 'price');
+    expect(data.price).not.toBeUndefined();
+    expect(data.price).not.toBeNull();
+  });
+
+  it('fills the way the cell lies further, and does nothing inside the range or with two ranges', () => {
+    const store = makeStore({ cellSelection: true });
+    store.setFocusedCell(1, 'stock');
+    expect(store.getFillRange(3, 'price')).toEqual({ startRow: 2, endRow: 3, startColId: 'stock', endColId: 'stock' });
+    expect(store.getFillRange(2, 'date')).toEqual({ startRow: 1, endRow: 1, startColId: 'price', endColId: 'date' });
+    expect(store.getFillRange(99, 'stock')!.endRow).toBe(7);
+    expect(store.getFillRange(1, 'stock')).toBeNull();
+    store.addRangeAt(4, 'stock');
+    expect(store.getFillRange(6, 'stock')).toBeNull();
+  });
+
+  it('passes over group and detail rows when filling', () => {
+    const store = makeStore({ cellSelection: true, groupDefaultExpanded: -1 });
+    store.setRowGroupColumns(['country']);
+    const rows = store.getRows();
+    const data = rows.flatMap((node, index) => (node.kind === 'data' ? [index] : []));
+    store.setFocusedCell(data[0]!, 'stock');
+    store.extendRangeTo(data[1]!, 'stock');
+    const [a, b] = [rows[data[0]!]!.data!.stock, rows[data[1]!]!.data!.stock];
+    store.fillRangeTo(data[4]!, 'stock');
+    expect(data.slice(0, 5).map((index) => rows[index]!.data!.stock)).toEqual([a, b, a, b, a]);
+  });
+
+  it('fills the top row of the range down, and asks when readOnlyEdit is on', () => {
+    const store = makeStore({ cellSelection: true });
+    store.setFocusedCell(0, 'stock');
+    store.extendRangeTo(2, 'price');
+    store.fillDown();
+    expect(stocks(store).slice(0, 4)).toEqual([120, 120, 120, 300]);
+    expect(store.getRowNode(3)!.data!.price).toBe(4.5);
+
+    const asked: unknown[] = [];
+    const controlled = makeStore({
+      cellSelection: true,
+      readOnlyEdit: true,
+      onCellEditRequest: (e) => asked.push([e.node.id, e.newValue, e.source]),
+    });
+    controlled.setFocusedCell(0, 'stock');
+    controlled.fillRangeTo(1, 'stock');
+    expect(asked).toEqual([['2', 120, 'fill']]);
+    expect(stocks(controlled)[1]).toBe(80);
   });
 
   it('clears ranges when the rows change', () => {
