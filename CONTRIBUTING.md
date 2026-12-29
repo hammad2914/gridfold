@@ -59,6 +59,10 @@ example `npm run dev -w @gridfold/react`, and the demo picks up each rebuild.
 4. Open a pull request. Say what it changes and why, and link the issue it answers. Small pull requests
    that do one thing are reviewed soonest.
 
+Use any tools you like, AI tools included, but leave their credit lines, such as `Co-Authored-By`, out of
+your commits: GitHub would list the tool as a contributor. The credit is yours, and so is the
+responsibility for the change.
+
 By sending a pull request you agree that your contribution is licensed under the project's
 [MIT licence](LICENSE).
 
