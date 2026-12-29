@@ -24,8 +24,8 @@ New here? Any of these is useful, and none needs you to know the whole code base
 you are taking one, so two people do not do the same work.
 
 - **Try the [live demo](https://hammad2914.github.io/gridfold/) and report what feels wrong.** No code
-  needed. So far it has only been tried in Chromium, so Firefox, Safari, phones and screen readers are
-  especially welcome.
+  needed. The browser tests cover the basics in Chromium, Firefox and WebKit, but nobody has yet used it
+  by hand on a phone, in Safari or with a screen reader, so those are especially welcome.
 - **Dark theme contrast.** Grey and accent-coloured text is hard to read on selected cells. The colours
   are at the top of `packages/react/src/styles.css`.
 - **Column width from the keyboard.** Autosize works, but setting an exact width needs a mouse. Start in

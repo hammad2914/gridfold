@@ -588,13 +588,17 @@ export function Body(props: BodyProps): ReactElement {
     // A drag inside a pinned section scrolls sideways only once it has left that section.
     let inCenter = false;
 
-    const tick = () => {
+    let last = performance.now();
+    const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
+      // By the clock, not by the frame, so a slow computer and a fast screen scroll alike.
+      const elapsed = Math.min(Math.max(now - last, 0), 100);
+      last = now;
       if (!moved) return;
       const rect = viewport.getBoundingClientRect();
       const d = store.getDisplayedColumns();
       const edge = 24;
-      const speed = 18;
+      const speed = 1.1 * elapsed;
       // The part of the viewport that shows cells, without its scrollbars.
       const right = rect.left + viewport.clientLeft + viewport.clientWidth;
       const bottom = rect.top + viewport.clientTop + viewport.clientHeight;

@@ -10,6 +10,7 @@ same version. Before 1.0, a minor version (0.x) may change the API.
   undo takes the whole fill back. In code: `fillRangeTo` and `fillDown`.
 - Fixed: dragging down a pinned column also selected the column next to it.
 - Fixed: dragging a selection past the bottom or right edge stopped growing over a scrollbar.
+- Fixed: scrolling while dragging was slow on slow computers and too fast on fast screens.
 
 ## 0.1.0 (2026-12-29)
 
