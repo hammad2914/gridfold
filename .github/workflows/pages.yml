@@ -1,0 +1,48 @@
+name: Demo site
+
+# Builds apps/demo as plain files and publishes them on GitHub Pages after every push to main.
+# Pages has to be switched on once: Settings > Pages > Source > GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and publish the demo
+    # A fork has no Pages site of its own unless its owner sets one up.
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: npm ci
+      - run: npm run demo:build
+        env:
+          # The site lives under the repository's name, for example /gridfold.
+          DEMO_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/demo/out
+      - id: deploy
+        uses: actions/deploy-pages@v5

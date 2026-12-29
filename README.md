@@ -3,7 +3,9 @@
 An open-source data grid for React and Next.js. It is written in TypeScript, licensed under MIT, and has
 no runtime dependencies besides React.
 
-> **Status: 0.1, early.** The packages are not on npm yet. The API may still change before 1.0.
+**[Try the live demo](https://hammad2914.github.io/gridfold/)** with 100,000 rows, in your browser.
+
+> **Status: 0.1, early.** The API may still change before 1.0.
 
 ```tsx
 import { DataGrid, type ColDef } from '@gridfold/react';

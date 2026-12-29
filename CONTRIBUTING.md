@@ -18,9 +18,30 @@ Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT
 
 To report a security problem, do not open a public issue; see [SECURITY.md](SECURITY.md).
 
+## Good first changes
+
+New here? Any of these is useful, and none needs you to know the whole code base. Open an issue to say
+you are taking one, so two people do not do the same work.
+
+- **Try the [live demo](https://hammad2914.github.io/gridfold/) and report what feels wrong.** No code
+  needed. So far it has only been tried in Chromium, so Firefox, Safari, phones and screen readers are
+  especially welcome.
+- **Dark theme contrast.** Grey and accent-coloured text is hard to read on selected cells. The colours
+  are at the top of `packages/react/src/styles.css`.
+- **Column width from the keyboard.** Autosize works, but setting an exact width needs a mouse. Start in
+  `packages/react/src/Header.tsx` and `ColumnMenu.tsx`.
+- **The first browser tests.** Sorting, filtering, editing and keyboard use are only checked by hand
+  today. Please agree on the tool in an issue first.
+
+Bigger pieces are in the README under [Not built yet](README.md#not-built-yet).
+
 ## Getting started
 
+Fork the repository on GitHub, then:
+
 ```sh
+git clone https://github.com/YOUR-USERNAME/gridfold.git
+cd gridfold
 npm install
 npm run build
 npm test
@@ -35,7 +56,7 @@ example `npm run dev -w @gridfold/react`, and the demo picks up each rebuild.
 
 ## Sending a change
 
-1. Fork the repository and make a branch from `main`.
+1. In your fork, make a branch from `main`.
 2. Make the change, with what the next section asks for.
 3. Run `npm run check`.
 4. Open a pull request. Say what it changes and why, and link the issue it answers. Small pull requests

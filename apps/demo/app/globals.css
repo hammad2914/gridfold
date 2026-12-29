@@ -169,6 +169,10 @@ kbd {
   font-size: 0.78125rem;
 }
 
+.colophon a {
+  color: var(--accent);
+}
+
 /* ------------------------------------------------------------------ */
 /* Controls                                                            */
 /* ------------------------------------------------------------------ */
@@ -227,6 +231,7 @@ kbd {
   border-color: var(--ink);
 }
 
+.colophon a:focus-visible,
 .field input:focus-visible,
 .field select:focus-visible,
 .action:focus-visible,
@@ -421,5 +426,32 @@ kbd {
 
   .action {
     margin-left: 0;
+  }
+}
+
+/* On a phone the grid comes right after the introduction, and the notes follow it. */
+@media (max-width: 40rem) {
+  .demo {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.5rem 0 1.25rem;
+  }
+
+  .rail {
+    display: contents;
+  }
+
+  .rail > * {
+    order: 1;
+    margin: 0 1.25rem;
+  }
+
+  .rail > .intro {
+    order: 0;
+  }
+
+  .work {
+    padding-block: 0;
   }
 }

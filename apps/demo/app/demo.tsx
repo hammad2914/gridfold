@@ -290,7 +290,7 @@ export function Demo() {
         <header className="intro">
           <h1>GridFold</h1>
           <p>
-            An open-source data grid for React and Next.js. The {formatWhole(rowCount)} people beside this are sorted,
+            An open-source data grid for React and Next.js. The {formatWhole(rowCount)} people in this grid are sorted,
             filtered and grouped in your browser.
           </p>
         </header>
@@ -334,7 +334,11 @@ export function Demo() {
           </label>
         </section>
 
-        <p className="colophon">Free to use under the MIT licence. Every person and project here is made up.</p>
+        <p className="colophon">
+          Free to use under the MIT licence, with the{' '}
+          <a href="https://github.com/hammad2914/gridfold">source on GitHub</a>. Every person and project here is
+          made up.
+        </p>
       </aside>
 
       <main className="work">
