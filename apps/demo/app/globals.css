@@ -33,10 +33,10 @@ html:has(.demo[data-theme='dark']) {
   --paper: #0f1219;
   --sheet: #151923;
   --ink: #e7eaf1;
-  --ink-soft: #9aa3b5;
+  --ink-soft: #b6bdcb;
   --rule: #2e3546;
   --control-rule: #6b7489;
-  --accent: #93a0ff;
+  --accent: #afb9fb;
   --marker: #ffd84d;
   --marker-ink: #1a1503;
   --good: #58c98a;
@@ -50,10 +50,10 @@ html:has(.demo[data-theme='dark']) {
     --paper: #0f1219;
     --sheet: #151923;
     --ink: #e7eaf1;
-    --ink-soft: #9aa3b5;
+    --ink-soft: #b6bdcb;
     --rule: #2e3546;
     --control-rule: #6b7489;
-    --accent: #93a0ff;
+    --accent: #afb9fb;
     --marker: #ffd84d;
     --marker-ink: #1a1503;
     --good: #58c98a;

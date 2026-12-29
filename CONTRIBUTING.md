@@ -26,8 +26,6 @@ you are taking one, so two people do not do the same work.
 - **Try the [live demo](https://hammad2914.github.io/gridfold/) and report what feels wrong.** No code
   needed. The browser tests cover the basics in Chromium, Firefox and WebKit, but nobody has yet used it
   by hand on a phone, in Safari or with a screen reader, so those are especially welcome.
-- **Dark theme contrast.** Grey and accent-coloured text is hard to read on selected cells. The colours
-  are at the top of `packages/react/src/styles.css`.
 - **Column width from the keyboard.** Autosize works, but setting an exact width needs a mouse. Start in
   `packages/react/src/Header.tsx` and `ColumnMenu.tsx`.
 - **More browser tests.** `e2e/grid.spec.ts` covers the basics. Pasting, dragging a header to move or
