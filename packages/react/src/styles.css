@@ -71,7 +71,7 @@
 
   --gf-bg: #151923;
   --gf-fg: #e7eaf1;
-  --gf-muted: #9aa3b5;
+  --gf-muted: #b6bdcb;
   --gf-chrome-bg: #1a1f2b;
   --gf-popover-bg: #1d2331;
 
@@ -84,14 +84,14 @@
   --gf-row-hover-bg: #1c2230;
   --gf-group-bg: #191e29;
   --gf-detail-bg: #11141c;
-  --gf-selected-bg: #3a3413;
-  --gf-selected-hover-bg: #463f17;
+  --gf-selected-bg: #322d12;
+  --gf-selected-hover-bg: #3b3515;
 
-  --gf-accent: #93a0ff;
+  --gf-accent: #afb9fb;
   --gf-accent-fg: #10131c;
   --gf-accent-soft: #262d4d;
   --gf-focus-idle: #566078;
-  --gf-range-bg: rgba(255, 216, 77, 0.2);
+  --gf-range-bg: rgba(255, 216, 77, 0.14);
   --gf-range-border: #ffd84d;
   --gf-control-hover-bg: rgba(231, 234, 241, 0.1);
   --gf-overlay-bg: rgba(21, 25, 35, 0.72);
@@ -106,7 +106,7 @@
 
     --gf-bg: #151923;
     --gf-fg: #e7eaf1;
-    --gf-muted: #9aa3b5;
+    --gf-muted: #b6bdcb;
     --gf-chrome-bg: #1a1f2b;
     --gf-popover-bg: #1d2331;
 
@@ -119,14 +119,14 @@
     --gf-row-hover-bg: #1c2230;
     --gf-group-bg: #191e29;
     --gf-detail-bg: #11141c;
-    --gf-selected-bg: #3a3413;
-    --gf-selected-hover-bg: #463f17;
+    --gf-selected-bg: #322d12;
+    --gf-selected-hover-bg: #3b3515;
 
-    --gf-accent: #93a0ff;
+    --gf-accent: #afb9fb;
     --gf-accent-fg: #10131c;
     --gf-accent-soft: #262d4d;
     --gf-focus-idle: #566078;
-    --gf-range-bg: rgba(255, 216, 77, 0.2);
+    --gf-range-bg: rgba(255, 216, 77, 0.14);
     --gf-range-border: #ffd84d;
     --gf-control-hover-bg: rgba(231, 234, 241, 0.1);
     --gf-overlay-bg: rgba(21, 25, 35, 0.72);
