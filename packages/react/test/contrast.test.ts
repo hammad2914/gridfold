@@ -6,23 +6,30 @@ type Rgb = [number, number, number];
 
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 
-/** The custom properties a theme sets, read from the first rule that starts with `selector`. */
-function theme(selector: string): Record<string, string> {
+/** The custom properties set by the first rule whose selector holds this text. */
+function theme(selector: string): Map<string, string> {
   const start = css.indexOf(selector);
-  expect(start).toBeGreaterThan(-1);
-  const block = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
-  return Object.fromEntries(Array.from(block.matchAll(/(--gf-[\w-]+):\s*([^;]+);/g), (m) => [m[1]!, m[2]!]));
+  if (start === -1) throw new Error(`No rule for ${selector}`);
+  const rule = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
+  return new Map(Array.from(rule.matchAll(/(--gf-[\w-]+):\s*([^;]+);/g), (m) => [m[1]!, m[2]!]));
 }
 
-function hex(color: string): Rgb {
-  expect(color).toMatch(/^#[0-9a-f]{6}$/i);
-  return [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as Rgb;
-}
+const light = theme(':where(.gf-grid, .gf-popover-root)');
+const dark = theme(".gf-grid[data-gf-theme='dark']");
+const auto = theme(".gf-grid[data-gf-theme='auto']");
 
-/** Lays a translucent `rgba()` colour over a solid one. */
-function over(color: string, under: Rgb): Rgb {
-  const [r, g, b, alpha] = color.match(/[\d.]+/g)!.map(Number) as [number, number, number, number];
-  return [r, g, b].map((channel, i) => channel * alpha + under[i]! * (1 - alpha)) as Rgb;
+/** A colour as it looks over an opaque one. Reads `#rrggbb`, `rgba(r, g, b, a)` and `var(--gf-…)`. */
+function paint(colors: Map<string, string>, name: string, under: Rgb = [0, 0, 0]): Rgb {
+  const value = colors.get(name) ?? light.get(name) ?? '';
+  const reference = /^var\((--gf-[\w-]+)\)$/.exec(value);
+  if (reference) return paint(colors, reference[1]!, under);
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value);
+  if (hex) return [parseInt(hex[1]!, 16), parseInt(hex[2]!, 16), parseInt(hex[3]!, 16)];
+  const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(value);
+  if (!rgba) throw new Error(`Cannot read ${name}: ${value}`);
+  const alpha = Number(rgba[4]);
+  const over = (channel: 0 | 1 | 2) => Number(rgba[channel + 1]) * alpha + under[channel] * (1 - alpha);
+  return [over(0), over(1), over(2)];
 }
 
 function luminance(color: Rgb): number {
@@ -33,30 +40,39 @@ function luminance(color: Rgb): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** The WCAG contrast ratio, from 1 to 21. Small text needs 4.5. */
+/** The contrast ratio of WCAG 2, from 1 to 21. */
 function contrast(a: Rgb, b: Rgb): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-describe('text contrast', () => {
-  const themes = {
-    light: theme(':where(.gf-grid, .gf-popover-root) {'),
-    dark: theme(":where(.gf-grid[data-gf-theme='dark']"),
-    'auto in the dark': theme(":where(.gf-grid[data-gf-theme='auto']"),
-  };
+const texts = ['--gf-fg', '--gf-muted', '--gf-accent'];
+const rows = [
+  '--gf-bg',
+  '--gf-row-odd-bg',
+  '--gf-row-hover-bg',
+  '--gf-group-bg',
+  '--gf-selected-bg',
+  '--gf-selected-hover-bg',
+];
 
-  for (const [name, colors] of Object.entries(themes)) {
-    it(`keeps text readable on every row and in a cell range: ${name}`, () => {
-      for (const row of ['--gf-bg', '--gf-row-hover-bg', '--gf-group-bg', '--gf-selected-bg', '--gf-selected-hover-bg']) {
-        const plain = hex(colors[row]!);
-        const inRange = over(colors['--gf-range-bg']!, plain);
-        for (const text of ['--gf-fg', '--gf-muted', '--gf-accent']) {
-          const ink = hex(colors[text]!);
-          expect(contrast(ink, plain), `${text} on ${row}`).toBeGreaterThanOrEqual(4.5);
-          expect(contrast(ink, inRange), `${text} in a range on ${row}`).toBeGreaterThanOrEqual(4.5);
-        }
+describe('theme colours', () => {
+  // 4.5 is what WCAG 2 asks of text this size at level AA.
+  describe.each([
+    ['light', light],
+    ['dark', dark],
+  ])('%s', (_name, colors) => {
+    it.each(rows)('keeps text readable on %s, in and out of a cell range', (row) => {
+      const plain = paint(colors, row);
+      const inRange = paint(colors, '--gf-range-bg', plain);
+      for (const text of texts) {
+        expect(contrast(paint(colors, text), plain), text).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(paint(colors, text), inRange), `${text} in a range`).toBeGreaterThanOrEqual(4.5);
       }
     });
-  }
+  });
+
+  it('are the same in the dark theme and in the system theme when it is dark', () => {
+    expect(auto).toEqual(dark);
+  });
 });

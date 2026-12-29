@@ -14,10 +14,10 @@
   --paper: light-dark(#f3f5f9, #0f1219);
   --sheet: light-dark(#ffffff, #151923);
   --ink: light-dark(#1c2333, #e7eaf1);
-  --ink-soft: light-dark(#5d6679, #9aa3b5);
+  --ink-soft: light-dark(#5d6679, #b6bdcb);
   --rule: light-dark(#d4d9e3, #2e3546);
   --control-rule: light-dark(#858da0, #6b7489);
-  --accent: light-dark(#2a3fcf, #93a0ff);
+  --accent: light-dark(#2a3fcf, #afb9fb);
   --accent-soft: light-dark(#e9ecfc, #1f2540);
   --marker: light-dark(#ffe45c, #ffd84d);
   --marker-ink: light-dark(#1c2333, #1a1503);
@@ -28,9 +28,9 @@
 
   /* Code */
   --code-bg: light-dark(#ffffff, #11141c);
-  --code-comment: light-dark(#5d6679, #9aa3b5);
+  --code-comment: light-dark(#5d6679, #b6bdcb);
   --code-string: light-dark(#17693c, #7ee0a8);
-  --code-keyword: light-dark(#2a3fcf, #93a0ff);
+  --code-keyword: light-dark(#2a3fcf, #afb9fb);
   --code-number: light-dark(#9a4700, #f0b270);
   --code-type: light-dark(#7a3e9d, #d6a8ff);
   --code-tag: light-dark(#b3261e, #ff9d94);
