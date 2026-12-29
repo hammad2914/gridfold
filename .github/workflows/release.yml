@@ -1,7 +1,8 @@
 name: Release
 
 # Publishes both packages to npm when a GitHub release is published.
-# Needs a repository secret named NPM_TOKEN with publish rights to the @gridfold scope.
+# It signs in through npm trusted publishing, so there is no token to store. Each package on npm has to
+# trust this repository and this file name (release.yml): see "Releasing" in CONTRIBUTING.md.
 
 on:
   release:
@@ -9,18 +10,19 @@ on:
 
 permissions:
   contents: read
+  id-token: write # lets npm check that this workflow is the one publishing
 
 jobs:
   publish:
     name: Publish to npm
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24 # trusted publishing needs Node 22.14 and npm 11.5.1 or later
           registry-url: https://registry.npmjs.org
-          cache: npm
+          package-manager-cache: false # release builds start clean
       - run: npm ci
       - run: npm run check
       - name: Check the tag matches the package version
@@ -31,5 +33,3 @@ jobs:
             exit 1
           fi
       - run: npm publish -w @gridfold/core -w @gridfold/react --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

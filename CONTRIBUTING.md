@@ -100,7 +100,17 @@ Both packages always carry the same version.
 3. `npm install` (to refresh the lock file), then `npm run check` and `npm run pack:check`, which lists
    exactly what each package would publish.
 4. Commit, tag `v0.2.0`, push, and publish a GitHub release for the tag. The `Release` workflow then
-   builds, tests and publishes both packages to npm. It needs an `NPM_TOKEN` secret with publish rights
-   to the `@gridfold` scope.
+   builds, tests and publishes both packages to npm.
+
+The workflow has no npm token. npm trusts it by name instead, which an owner of the npm packages sets up
+once for each package:
+
+```sh
+npm trust github @gridfold/core --repo hammad2914/gridfold --file release.yml --allow-publish
+npm trust github @gridfold/react --repo hammad2914/gridfold --file release.yml --allow-publish
+```
+
+Do this just before a release: npm drops a new setup that has not published anything within two days.
+After that first release it stays. Renaming the repository or `release.yml` means setting it up again.
 
 To publish by hand instead: `npm publish -w @gridfold/core -w @gridfold/react`.
