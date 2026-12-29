@@ -1,0 +1,24 @@
+{
+  "name": "demo",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3210",
+    "build": "next build",
+    "start": "next start -p 3210"
+  },
+  "dependencies": {
+    "@fontsource/fira-sans": "^6.0.1",
+    "@fontsource/fira-sans-condensed": "^6.0.1",
+    "@opengrid/core": "0.1.0",
+    "@opengrid/react": "0.1.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
+  }
+}

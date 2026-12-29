@@ -1,0 +1,27 @@
+# @opengrid/core
+
+The engine under OpenGrid, with no DOM and no framework: column layout, sorting, filtering, grouping and
+aggregation, selection, cell ranges, editing with undo, pagination and CSV export.
+
+Most people want [`@opengrid/react`](../react), which draws this engine as a React component. Use the
+core directly to build a grid for another UI library, or to run the same sorting, filtering and grouping
+on a server.
+
+```ts
+import { GridStore } from '@opengrid/core';
+
+const store = new GridStore({
+  columnDefs: [{ field: 'department' }, { field: 'salary', aggFunc: 'sum' }],
+  rowData: people,
+});
+
+store.setRowGroupColumns(['department']);
+store.setSortModel([{ colId: 'salary', sort: 'desc' }]);
+
+const unsubscribe = store.subscribe(() => draw(store.getRows()));
+```
+
+`GridStore` implements the `GridApi` interface described in the
+[repository README](../../README.md).
+
+MIT licensed.

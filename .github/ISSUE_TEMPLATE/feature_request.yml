@@ -1,0 +1,27 @@
+name: Feature request
+description: Something the grid should do and does not
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: The task, in plain words, and where the grid falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+      description: How it might look to someone using the grid. A sketch of the option or the API is welcome, not required.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do in the meantime
+      description: Any way round it you have found.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Taking part
+      options:
+        - label: I would like to work on this myself

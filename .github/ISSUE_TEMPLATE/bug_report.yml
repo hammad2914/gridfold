@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in the grid does not work the way it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what the grid did.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The smallest column definitions, rows and props that show the problem. A link to a repository or a sandbox is even better.
+      render: tsx
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OpenGrid version
+      placeholder: '0.1.0'
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: React, Next.js and browser
+      placeholder: 'React 19, Next.js 16, Firefox 140 on Windows'
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, console errors, or what you have already tried.
