@@ -1,4 +1,4 @@
-import { formatText, type GridStore } from '@opengrid/core';
+import { formatText, type GridStore } from '@gridfold/core';
 import type { ReactElement, ReactNode } from 'react';
 import { formatCount } from './context';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, FirstIcon, GroupIcon, LastIcon } from './icons';
@@ -8,21 +8,21 @@ export function GroupBar({ store }: { store: GridStore }): ReactElement {
   const text = store.getLocaleText();
   const groupColumns = store.getRowGroupColumns();
   return (
-    <div className="og-group-bar" role="toolbar" aria-label={text.group}>
+    <div className="gf-group-bar" role="toolbar" aria-label={text.group}>
       <GroupIcon />
       {groupColumns.length === 0 ? (
-        <span className="og-group-bar-hint">{text.groupBarEmpty}</span>
+        <span className="gf-group-bar-hint">{text.groupBarEmpty}</span>
       ) : (
         groupColumns.map((colId, i) => {
           const name = store.getColumn(colId)?.headerName ?? colId;
           return (
-            <span key={colId} className="og-group-chip">
+            <span key={colId} className="gf-group-chip">
               {i > 0 && <ChevronRightIcon />}
-              <span className="og-group-chip-body">
+              <span className="gf-group-chip-body">
                 {name}
                 <button
                   type="button"
-                  className="og-icon-button"
+                  className="gf-icon-button"
                   aria-label={formatText(text.removeGroup, { column: name })}
                   onClick={() => store.removeRowGroupColumn(colId)}
                 >
@@ -39,9 +39,9 @@ export function GroupBar({ store }: { store: GridStore }): ReactElement {
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <span className="og-stat">
-      <span className="og-stat-label">{label}</span>
-      <span className="og-stat-value">{value}</span>
+    <span className="gf-stat">
+      <span className="gf-stat-label">{label}</span>
+      <span className="gf-stat-value">{value}</span>
     </span>
   );
 }
@@ -55,14 +55,14 @@ export function StatusBar({ store }: { store: GridStore }): ReactElement {
   const summary = store.getRangeSummary();
 
   return (
-    <div className="og-status-bar" role="status" aria-live="polite">
-      <div className="og-status-group">
+    <div className="gf-status-bar" role="status" aria-live="polite">
+      <div className="gf-status-group">
         <Stat label={text.totalRows} value={formatCount(total)} />
         {filtered !== total && <Stat label={text.filteredRows} value={formatCount(filtered)} />}
         {selected > 0 && <Stat label={text.selectedRows} value={formatCount(selected)} />}
       </div>
       {summary && summary.cellCount > 1 && (
-        <div className="og-status-group">
+        <div className="gf-status-group">
           {summary.avg !== null && <Stat label={text.average} value={formatCount(summary.avg)} />}
           <Stat label={text.count} value={formatCount(summary.cellCount)} />
           {summary.min !== null && <Stat label={text.min} value={formatCount(summary.min)} />}
@@ -89,11 +89,11 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
   const sizes = configured.includes(pageSize) ? configured : [...configured, pageSize].sort((a, b) => a - b);
 
   return (
-    <nav className="og-pagination" aria-label={text.pagination}>
-      <label className="og-page-size">
+    <nav className="gf-pagination" aria-label={text.pagination}>
+      <label className="gf-page-size">
         <span>{text.rowsPerPage}</span>
         <select
-          className="og-input og-select"
+          className="gf-input gf-select"
           value={pageSize}
           onChange={(e) => store.setPageSize(Number(e.target.value))}
         >
@@ -104,13 +104,13 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
           ))}
         </select>
       </label>
-      <span className="og-page-range" aria-live="polite">
+      <span className="gf-page-range" aria-live="polite">
         {formatText(text.pageRange, { from: formatCount(from), to: formatCount(to), total: formatCount(total) })}
       </span>
-      <span className="og-page-buttons">
+      <span className="gf-page-buttons">
         <button
           type="button"
-          className="og-icon-button"
+          className="gf-icon-button"
           aria-label={text.firstPage}
           disabled={page === 0}
           onClick={() => store.setPage(0)}
@@ -119,7 +119,7 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
         </button>
         <button
           type="button"
-          className="og-icon-button"
+          className="gf-icon-button"
           aria-label={text.previousPage}
           disabled={page === 0}
           onClick={() => store.setPage(page - 1)}
@@ -128,7 +128,7 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
         </button>
         <button
           type="button"
-          className="og-icon-button"
+          className="gf-icon-button"
           aria-label={text.nextPage}
           disabled={page >= pageCount - 1}
           onClick={() => store.setPage(page + 1)}
@@ -137,7 +137,7 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
         </button>
         <button
           type="button"
-          className="og-icon-button"
+          className="gf-icon-button"
           aria-label={text.lastPage}
           disabled={page >= pageCount - 1}
           onClick={() => store.setPage(pageCount - 1)}

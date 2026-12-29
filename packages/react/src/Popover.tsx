@@ -130,13 +130,13 @@ export function Popover({ anchor, onClose, label, role = 'dialog', className, ch
 
   return createPortal(
     <div
-      className={cx('og-popover-root', `og-density-${grid.density}`, grid.className)}
-      data-og-theme={grid.theme}
+      className={cx('gf-popover-root', `gf-density-${grid.density}`, grid.className)}
+      data-gf-theme={grid.theme}
       style={fontFamily ? { ...customProperties(grid.style), fontFamily } : customProperties(grid.style)}
     >
       <div
         ref={ref}
-        className={cx('og-popover', className)}
+        className={cx('gf-popover', className)}
         role={role}
         aria-label={label}
         tabIndex={-1}

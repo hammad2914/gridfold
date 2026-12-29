@@ -1,31 +1,31 @@
 {
-  "name": "opengrid-monorepo",
+  "name": "gridfold-monorepo",
   "private": true,
   "version": "0.1.0",
-  "description": "OpenGrid - an open-source data grid for React and Next.js",
+  "description": "GridFold - an open-source data grid for React and Next.js",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hammad2914/opengrid.git"
+    "url": "git+https://github.com/hammad2914/gridfold.git"
   },
   "bugs": {
-    "url": "https://github.com/hammad2914/opengrid/issues"
+    "url": "https://github.com/hammad2914/gridfold/issues"
   },
-  "homepage": "https://github.com/hammad2914/opengrid#readme",
+  "homepage": "https://github.com/hammad2914/gridfold#readme",
   "type": "module",
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build -w @opengrid/core && npm run build -w @opengrid/react",
-    "typecheck": "npm run typecheck -w @opengrid/core && npm run typecheck -w @opengrid/react",
+    "build": "npm run build -w @gridfold/core && npm run build -w @gridfold/react",
+    "typecheck": "npm run typecheck -w @gridfold/core && npm run typecheck -w @gridfold/react",
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run build && npm run typecheck && npm test",
     "demo": "npm run dev -w demo",
     "demo:build": "npm run build && npm run build -w demo",
-    "pack:check": "npm pack --dry-run -w @opengrid/core -w @opengrid/react",
+    "pack:check": "npm pack --dry-run -w @gridfold/core -w @gridfold/react",
     "version:set": "node scripts/set-version.mjs"
   },
   "devDependencies": {

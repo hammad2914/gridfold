@@ -1,4 +1,4 @@
-import { formatText, type Column, type DisplayedColumns, type GridStore, type HeaderGroupCell, type SortDirection } from '@opengrid/core';
+import { formatText, type Column, type DisplayedColumns, type GridStore, type HeaderGroupCell, type SortDirection } from '@gridfold/core';
 import {
   memo,
   useCallback,
@@ -75,7 +75,7 @@ function SelectAllCheckbox({ store, state }: { store: GridStore; state: 'all' | 
     <input
       ref={ref}
       type="checkbox"
-      className="og-checkbox"
+      className="gf-checkbox"
       checked={state === 'all'}
       aria-label={store.getLocaleText().selectAllRows}
       onChange={() => {
@@ -97,11 +97,11 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
 
   const label: ReactNode = (
     <>
-      <span className="og-header-text">{column.headerName}</span>
+      <span className="gf-header-text">{column.headerName}</span>
       {sort && (
-        <span className="og-sort">
+        <span className="gf-sort">
           {sort === 'asc' ? <ArrowUpIcon /> : <ArrowDownIcon />}
-          {props.sortOrder > 0 && <span className="og-sort-order">{props.sortOrder}</span>}
+          {props.sortOrder > 0 && <span className="gf-sort-order">{props.sortOrder}</span>}
         </span>
       )}
     </>
@@ -111,12 +111,12 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
     <div
       role="columnheader"
       className={cx(
-        'og-header-cell og-header-leaf',
-        `og-align-${alignOf(def)}`,
+        'gf-header-cell gf-header-leaf',
+        `gf-align-${alignOf(def)}`,
         def.headerClass,
-        sort && 'og-header-sorted',
-        props.dragging && 'og-header-dragging',
-        column.isSelection && 'og-header-selection'
+        sort && 'gf-header-sorted',
+        props.dragging && 'gf-header-dragging',
+        column.isSelection && 'gf-header-selection'
       )}
       style={{ left: column.left, width: column.width, top: props.top, height: props.height }}
       aria-colindex={column.index + 1}
@@ -130,7 +130,7 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
       ) : sortable ? (
         <button
           type="button"
-          className="og-header-label"
+          className="gf-header-label"
           tabIndex={props.tabbable ? 0 : -1}
           onFocus={() => props.onFocusColumn(column.colId)}
           onClick={(e) => props.onLabelClick(column, e.shiftKey || e.ctrlKey || e.metaKey)}
@@ -141,7 +141,7 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
         // Pressing it does nothing, so it is not a button. It still takes focus, because it is
         // the way to this column's menu and filter from the keyboard.
         <span
-          className="og-header-label"
+          className="gf-header-label"
           tabIndex={props.tabbable ? 0 : -1}
           onFocus={() => props.onFocusColumn(column.colId)}
         >
@@ -150,14 +150,14 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
       )}
 
       {(hasFilter || showMenu) && (
-        <span className="og-header-actions">
+        <span className="gf-header-actions">
           {hasFilter && (
             <button
               type="button"
               className={cx(
-                'og-icon-button og-header-button',
-                props.filterActive && 'og-header-button-active',
-                props.filterOpen && 'og-header-button-open'
+                'gf-icon-button gf-header-button',
+                props.filterActive && 'gf-header-button-active',
+                props.filterOpen && 'gf-header-button-open'
               )}
               tabIndex={-1}
               aria-label={formatText(text.filterFor, { column: column.headerName })}
@@ -173,7 +173,7 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
           {showMenu && (
             <button
               type="button"
-              className={cx('og-icon-button og-header-button', props.menuOpen && 'og-header-button-open')}
+              className={cx('gf-icon-button gf-header-button', props.menuOpen && 'gf-header-button-open')}
               tabIndex={-1}
               aria-label={formatText(text.columnMenuFor, { column: column.headerName })}
               aria-haspopup="dialog"
@@ -190,7 +190,7 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
 
       {resizable && (
         <div
-          className={cx('og-resize-handle', column.pinned === 'right' && 'og-resize-handle-start')}
+          className={cx('gf-resize-handle', column.pinned === 'right' && 'gf-resize-handle-start')}
           onPointerDown={(e) => props.onResizeStart(column, e)}
           onDoubleClick={() => store.autoSizeColumn(column.colId)}
         />
@@ -245,9 +245,9 @@ export function Header(props: HeaderProps): ReactElement {
     const colId = pendingFocus.current;
     if (colId === null) return;
     pendingFocus.current = null;
-    Array.from(headerRef.current?.querySelectorAll<HTMLElement>('.og-header-leaf') ?? [])
+    Array.from(headerRef.current?.querySelectorAll<HTMLElement>('.gf-header-leaf') ?? [])
       .find((cell) => cell.dataset.colId === colId)
-      ?.querySelector<HTMLElement>('.og-header-label')
+      ?.querySelector<HTMLElement>('.gf-header-label')
       ?.focus({ preventScroll: true });
   });
 
@@ -276,7 +276,7 @@ export function Header(props: HeaderProps): ReactElement {
     const direction = column.pinned === 'right' ? -1 : 1;
     const root = rootRef.current;
     handle.setPointerCapture(event.pointerId);
-    root?.classList.add('og-resizing');
+    root?.classList.add('gf-resizing');
 
     const widthAt = (e: PointerEvent) => startWidth + direction * (e.clientX - startX);
     const onMove = (e: PointerEvent) => store.setColumnWidth(column.colId, widthAt(e), false);
@@ -284,7 +284,7 @@ export function Header(props: HeaderProps): ReactElement {
       handle.removeEventListener('pointermove', onMove);
       handle.removeEventListener('pointerup', onEnd);
       handle.removeEventListener('pointercancel', onEnd);
-      root?.classList.remove('og-resizing');
+      root?.classList.remove('gf-resizing');
       store.setColumnWidth(column.colId, widthAt(e), true);
     };
     handle.addEventListener('pointermove', onMove);
@@ -298,10 +298,10 @@ export function Header(props: HeaderProps): ReactElement {
     const header = headerRef.current;
     if (!header) return null;
     const headerLeft = header.getBoundingClientRect().left;
-    const cells = Array.from(header.querySelectorAll<HTMLElement>('.og-header-leaf'));
+    const cells = Array.from(header.querySelectorAll<HTMLElement>('.gf-header-leaf'));
     let best: { cell: HTMLElement; rect: DOMRect; distance: number } | null = null;
     for (const cell of cells) {
-      if (cell.classList.contains('og-header-selection')) continue;
+      if (cell.classList.contains('gf-header-selection')) continue;
       const rect = cell.getBoundingClientRect();
       const distance = clientX < rect.left ? rect.left - clientX : clientX > rect.right ? clientX - rect.right : 0;
       if (!best || distance < best.distance) best = { cell, rect, distance };
@@ -316,7 +316,7 @@ export function Header(props: HeaderProps): ReactElement {
   const onMoveStart = useCallback((column: Column, event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || column.def.suppressMovable || column.isSelection) return;
     const target = event.target as HTMLElement;
-    if (target.closest('.og-resize-handle, .og-header-actions, input')) return;
+    if (target.closest('.gf-resize-handle, .gf-header-actions, input')) return;
 
     const start = { x: event.clientX, y: event.clientY };
     let active = false;
@@ -360,8 +360,8 @@ export function Header(props: HeaderProps): ReactElement {
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
-    if (!target.classList.contains('og-header-label')) return;
-    const cell = target.closest<HTMLElement>('.og-header-leaf');
+    if (!target.classList.contains('gf-header-label')) return;
+    const cell = target.closest<HTMLElement>('.gf-header-leaf');
     const colId = cell?.dataset.colId;
     if (!cell || !colId) return;
 
@@ -425,11 +425,11 @@ export function Header(props: HeaderProps): ReactElement {
         <div
           key={cell.key}
           role="columnheader"
-          className={cx('og-header-cell og-header-group', cell.group?.headerClass)}
+          className={cx('gf-header-cell gf-header-group', cell.group?.headerClass)}
           aria-colspan={cell.colIds.length}
           style={{ left: cell.left, width: cell.width, top: level * metrics.groupHeight, height: metrics.groupHeight }}
         >
-          <span className="og-header-text">{cell.group?.headerName}</span>
+          <span className="gf-header-text">{cell.group?.headerName}</span>
         </div>
       ))
     );
@@ -440,7 +440,7 @@ export function Header(props: HeaderProps): ReactElement {
     columns.map((column) => (
       <div
         key={column.colId}
-        className="og-floating-cell"
+        className="gf-floating-cell"
         style={{ left: column.left, width: column.width }}
         data-col-id={column.colId}
       >
@@ -461,29 +461,29 @@ export function Header(props: HeaderProps): ReactElement {
   ): ReactNode => {
     if (side !== 'center' && width === 0) return null;
     return (
-      <div className={side === 'center' ? 'og-center' : `og-pinned og-pinned-${side}`} style={{ width }}>
+      <div className={side === 'center' ? 'gf-center' : `gf-pinned gf-pinned-${side}`} style={{ width }}>
         {children}
       </div>
     );
   };
 
   return (
-    <div ref={headerRef} className="og-header" role="rowgroup" style={{ height: metrics.total }} onKeyDown={onKeyDown}>
-      <div className="og-header-row" role="row" aria-rowindex={1} style={{ height: labelsHeight }}>
+    <div ref={headerRef} className="gf-header" role="rowgroup" style={{ height: metrics.total }} onKeyDown={onKeyDown}>
+      <div className="gf-header-row" role="row" aria-rowindex={1} style={{ height: labelsHeight }}>
         {section('left', displayed.leftWidth, [renderGroups(groups.left), displayed.left.map(renderLeaf)])}
         {section('center', displayed.centerWidth, [renderGroups(groups.center), centerColumns.map(renderLeaf)])}
         {section('right', displayed.rightWidth, [renderGroups(groups.right), displayed.right.map(renderLeaf)])}
       </div>
       {metrics.floatingHeight > 0 && (
-        <div className="og-header-row og-floating-row" role="presentation" style={{ height: metrics.floatingHeight }}>
+        <div className="gf-header-row gf-floating-row" role="presentation" style={{ height: metrics.floatingHeight }}>
           {section('left', displayed.leftWidth, renderFloating(displayed.left))}
           {section('center', displayed.centerWidth, renderFloating(centerColumns))}
           {section('right', displayed.rightWidth, renderFloating(displayed.right))}
         </div>
       )}
-      {drag?.target && <div className="og-drop-indicator" style={{ left: drag.target.x }} />}
+      {drag?.target && <div className="gf-drop-indicator" style={{ left: drag.target.x }} />}
       {drag && (
-        <div className="og-drag-ghost" style={{ left: drag.x + 12, top: drag.y + 14 }}>
+        <div className="gf-drag-ghost" style={{ left: drag.x + 12, top: drag.y + 14 }}>
           {drag.label}
         </div>
       )}

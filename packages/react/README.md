@@ -1,12 +1,12 @@
-# @opengrid/react
+# @gridfold/react
 
-The OpenGrid data grid for React and Next.js: virtualized rows and columns, sorting, filtering, grouping
+The GridFold data grid for React and Next.js: virtualized rows and columns, sorting, filtering, grouping
 with totals, pinned columns, cell editing with undo, cell ranges with copy and paste, master/detail,
 pagination and CSV export.
 
 ```tsx
-import { DataGrid, type ColDef } from '@opengrid/react';
-import '@opengrid/react/styles.css';
+import { DataGrid, type ColDef } from '@gridfold/react';
+import '@gridfold/react/styles.css';
 
 const columns: ColDef<Person>[] = [
   { field: 'name', pinned: 'left' },

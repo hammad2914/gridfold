@@ -6,7 +6,7 @@ import {
   type GridOptions,
   type NavigationKey,
   type RowLayout,
-} from '@opengrid/core';
+} from '@gridfold/core';
 import {
   forwardRef,
   useCallback,
@@ -238,7 +238,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
     const el = event.currentTarget;
     if (event.target !== el) return;
-    rootRef.current?.toggleAttribute('data-og-scrolled', el.scrollLeft > 0);
+    rootRef.current?.toggleAttribute('data-gf-scrolled', el.scrollLeft > 0);
     const next = computeRange(el.scrollTop, el.scrollLeft, latest.current);
     // Most scroll events stay inside the rows already drawn; only a new range draws again.
     if (!sameRange(next, latest.current.range)) setScrollTick((n) => n + 1);
@@ -256,7 +256,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
       return;
     }
     const cell = viewportRef.current?.querySelector<HTMLElement>(
-      `:scope > .og-canvas > .og-body > .og-row[data-row-index="${focus.rowIndex}"] .og-cell[data-col-id="${quoted(focus.colId)}"]`
+      `:scope > .gf-canvas > .gf-body > .gf-row[data-row-index="${focus.rowIndex}"] .gf-cell[data-col-id="${quoted(focus.colId)}"]`
     );
     if (cell) {
       focusRequested.current = false;
@@ -303,9 +303,9 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
         if (!root) return null;
         const attribute = `[data-col-id="${quoted(colId)}"]`;
         let widest = 0;
-        root.querySelectorAll<HTMLElement>(`.og-header-leaf${attribute}, .og-cell${attribute}`).forEach((cell) => {
-          if (cell.closest('.og-grid') !== root) return;
-          const content = cell.querySelector<HTMLElement>('.og-header-text, .og-cell-content');
+        root.querySelectorAll<HTMLElement>(`.gf-header-leaf${attribute}, .gf-cell${attribute}`).forEach((cell) => {
+          if (cell.closest('.gf-grid') !== root) return;
+          const content = cell.querySelector<HTMLElement>('.gf-header-text, .gf-cell-content');
           if (!content) return;
           // The text's own width, whether it is cut short now or has room to spare.
           const textRange = document.createRange();
@@ -330,12 +330,12 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
   /* ---------------- keyboard and clipboard ---------------- */
 
   const ownsEvent = (target: EventTarget): target is HTMLElement =>
-    target instanceof HTMLElement && target.closest('.og-grid') === rootRef.current;
+    target instanceof HTMLElement && target.closest('.gf-grid') === rootRef.current;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target;
     // Keys from a grid inside a detail row, or from a popover, are not this grid's.
-    if (!ownsEvent(target) || target.closest('.og-header') || store.getEditingCell() || isTextEntry(target)) return;
+    if (!ownsEvent(target) || target.closest('.gf-header') || store.getEditingCell() || isTextEntry(target)) return;
 
     const mod = event.ctrlKey || event.metaKey;
     const focus = store.getFocusedCell();
@@ -391,7 +391,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
         else if (!toggleBoolean() && !store.startEditing(focus.rowIndex, focus.colId)) {
           // A cell that cannot be edited: Enter presses the arrow it holds, if it holds one,
           // and otherwise moves down, as it does in a spreadsheet.
-          const toggle = target.querySelector<HTMLElement>(':scope > .og-toggle');
+          const toggle = target.querySelector<HTMLElement>(':scope > .gf-toggle');
           if (toggle) toggle.click();
           else if (store.navigate('ArrowDown')) requestCellFocus();
         }
@@ -452,7 +452,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
 
   const onPaste = (event: ClipboardEvent<HTMLDivElement>) => {
     const target = event.target;
-    if (!ownsEvent(target) || target.closest('.og-header') || store.getEditingCell() || isTextEntry(target)) return;
+    if (!ownsEvent(target) || target.closest('.gf-header') || store.getEditingCell() || isTextEntry(target)) return;
     if (!store.getFocusedCell()) return;
     const pasted = event.clipboardData.getData('text/plain');
     if (pasted === '') return;
@@ -481,9 +481,9 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
     if (colId === undefined) return;
     setTimeout(() => {
       const root = rootRef.current;
-      const label = Array.from(root?.querySelectorAll<HTMLElement>('.og-header-leaf') ?? [])
-        .find((cell) => cell.dataset.colId === colId && cell.closest('.og-grid') === root)
-        ?.querySelector<HTMLElement>('.og-header-label');
+      const label = Array.from(root?.querySelectorAll<HTMLElement>('.gf-header-leaf') ?? [])
+        .find((cell) => cell.dataset.colId === colId && cell.closest('.gf-grid') === root)
+        ?.querySelector<HTMLElement>('.gf-header-label');
       (label ?? viewportRef.current)?.focus({ preventScroll: true });
     }, 0);
   }, []);
@@ -520,10 +520,10 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
   let overlay: ReactElement | null = null;
   if (options.loading) {
     overlay = (
-      <div className="og-overlay og-overlay-loading" role="status" style={{ top: metrics.total }}>
+      <div className="gf-overlay gf-overlay-loading" role="status" style={{ top: metrics.total }}>
         {loadingOverlay ?? (
-          <span className="og-overlay-message">
-            <span className="og-spinner" aria-hidden="true" />
+          <span className="gf-overlay-message">
+            <span className="gf-spinner" aria-hidden="true" />
             {text.loading}
           </span>
         )}
@@ -531,9 +531,9 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
     );
   } else if (shownRows === 0) {
     overlay = (
-      <div className="og-overlay" role="status" style={{ top: metrics.total }}>
+      <div className="gf-overlay" role="status" style={{ top: metrics.total }}>
         {noRowsOverlay ?? (
-          <span className="og-overlay-message">{totalRows === 0 ? text.noRows : text.noMatchingRows}</span>
+          <span className="gf-overlay-message">{totalRows === 0 ? text.noRows : text.noMatchingRows}</span>
         )}
       </div>
     );
@@ -549,20 +549,20 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
       <div
         ref={rootRef}
         className={cx(
-          'og-grid',
-          `og-density-${density}`,
-          autoHeight && 'og-auto-height',
-          !!options.cellSelection && 'og-cell-selection',
+          'gf-grid',
+          `gf-density-${density}`,
+          autoHeight && 'gf-auto-height',
+          !!options.cellSelection && 'gf-cell-selection',
           className
         )}
-        data-og-theme={theme}
+        data-gf-theme={theme}
         style={style}
       >
         {options.showGroupBar && <GroupBar store={store} />}
-        <div className="og-main">
+        <div className="gf-main">
           <div
             ref={viewportRef}
-            className="og-viewport"
+            className="gf-viewport"
             role="grid"
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
@@ -577,13 +577,13 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
             onFocus={onFocus}
           >
             <div
-              className="og-canvas"
+              className="gf-canvas"
               style={
                 {
                   width: displayed.totalWidth,
                   height: metrics.total + layout.totalHeight,
                   // Lets a group header keep its label in view, clear of the pinned columns.
-                  '--og-left-width': `${displayed.leftWidth}px`,
+                  '--gf-left-width': `${displayed.leftWidth}px`,
                 } as CSSProperties
               }
             >
@@ -623,7 +623,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
             label={formatText(popover.kind === 'menu' ? text.columnMenuFor : text.filterFor, {
               column: popoverColumn.headerName,
             })}
-            className={popover.kind === 'menu' ? 'og-popover-menu' : 'og-popover-filter'}
+            className={popover.kind === 'menu' ? 'gf-popover-menu' : 'gf-popover-filter'}
           >
             {popover.kind === 'menu' ? (
               <ColumnMenu

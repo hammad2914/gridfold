@@ -1,4 +1,4 @@
-# OpenGrid
+# GridFold
 
 An open-source data grid for React and Next.js. It is written in TypeScript, licensed under MIT, and has
 no runtime dependencies besides React.
@@ -6,8 +6,8 @@ no runtime dependencies besides React.
 > **Status: 0.1, early.** The packages are not on npm yet. The API may still change before 1.0.
 
 ```tsx
-import { DataGrid, type ColDef } from '@opengrid/react';
-import '@opengrid/react/styles.css';
+import { DataGrid, type ColDef } from '@gridfold/react';
+import '@gridfold/react/styles.css';
 
 const columns: ColDef<Person>[] = [
   { field: 'name', pinned: 'left' },
@@ -47,8 +47,8 @@ export function People({ people }: { people: Person[] }) {
 
 | Package | What it is |
 | --- | --- |
-| [`@opengrid/react`](packages/react) | The `<DataGrid>` component and its stylesheet. This is the one to install. |
-| [`@opengrid/core`](packages/core) | The engine underneath: columns, sorting, filtering, grouping, selection, editing and export, with no DOM and no framework. Use it to build a grid for another UI library. |
+| [`@gridfold/react`](packages/react) | The `<DataGrid>` component and its stylesheet. This is the one to install. |
+| [`@gridfold/core`](packages/core) | The engine underneath: columns, sorting, filtering, grouping, selection, editing and export, with no DOM and no framework. Use it to build a grid for another UI library. |
 | [`apps/demo`](apps/demo) | A Next.js app that shows the grid with 100,000 rows of made-up people. |
 
 ## Install
@@ -56,7 +56,7 @@ export function People({ people }: { people: Person[] }) {
 Once the packages are published:
 
 ```sh
-npm install @opengrid/react
+npm install @gridfold/react
 ```
 
 React 18 or later is required. Until then, build from this repository (see [Development](#development)).
@@ -68,7 +68,7 @@ simply grow with its rows, pass `autoHeight`.
 
 ### Next.js
 
-`@opengrid/react` is a client module, so it can be used from any component. Column definitions usually
+`@gridfold/react` is a client module, so it can be used from any component. Column definitions usually
 hold functions (formatters, renderers), and functions cannot cross from a server component to a client
 one, so keep the definitions in a client file:
 
@@ -76,7 +76,7 @@ one, so keep the definitions in a client file:
 // app/people/people-grid.tsx
 'use client';
 
-import { DataGrid, type ColDef } from '@opengrid/react';
+import { DataGrid, type ColDef } from '@gridfold/react';
 
 const columns: ColDef<Person>[] = [
   { field: 'name' },
@@ -90,7 +90,7 @@ export function PeopleGrid({ people }: { people: Person[] }) {
 
 ```tsx
 // app/people/page.tsx  (a server component)
-import '@opengrid/react/styles.css';
+import '@gridfold/react/styles.css';
 import { PeopleGrid } from './people-grid';
 
 export default async function Page() {
@@ -141,7 +141,7 @@ const columns = [
 A cell renderer and a cell editor are ordinary components:
 
 ```tsx
-import type { CellEditorProps, CellRendererProps } from '@opengrid/react';
+import type { CellEditorProps, CellRendererProps } from '@gridfold/react';
 
 function Status({ value }: CellRendererProps<Person, string>) {
   return <span className={`status status-${value}`}>{value}</span>;
@@ -225,11 +225,11 @@ plain class is enough to change them, wherever your CSS is loaded:
 
 ```css
 .people-grid {
-  --og-accent: #0f766e;
-  --og-selected-bg: #d1fae5;
-  --og-row-odd-bg: #fafafa; /* zebra rows */
-  --og-font-size: 14px;
-  --og-radius: 0;
+  --gf-accent: #0f766e;
+  --gf-selected-bg: #d1fae5;
+  --gf-row-odd-bg: #fafafa; /* zebra rows */
+  --gf-font-size: 14px;
+  --gf-radius: 0;
 }
 ```
 
@@ -270,7 +270,7 @@ anything that cannot be reached or read are welcome.
 
 Option names follow the conventions most data grids share, so `columnDefs`, `rowData`, `defaultColDef`,
 `valueGetter`, `cellRenderer`, `pinned`, `floatingFilter` and `onCellValueChanged` mean what you expect.
-OpenGrid is its own code base and is **not a drop-in replacement**. The differences you will meet first:
+GridFold is its own code base and is **not a drop-in replacement**. The differences you will meet first:
 
 - The component is `DataGrid`, and its API comes from a `ref`, not from `onGridReady` alone.
 - Filters are named `'text'`, `'number'`, `'date'` and `'set'`.
@@ -298,14 +298,14 @@ Node 20 or later.
 
 ```sh
 npm install
-npm run build      # build @opengrid/core, then @opengrid/react
+npm run build      # build @gridfold/core, then @gridfold/react
 npm test           # unit tests for the engine, server-render tests for the component
 npm run typecheck
 npm run demo       # the Next.js demo, on http://localhost:3210
 ```
 
 The demo uses the built packages. While working on one, run its watcher in a second terminal, for
-example `npm run dev -w @opengrid/react`, and the demo picks up each rebuild.
+example `npm run dev -w @gridfold/react`, and the demo picks up each rebuild.
 
 ```
 packages/core    the engine: GridStore and everything it computes

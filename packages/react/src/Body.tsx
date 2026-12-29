@@ -9,7 +9,7 @@ import {
   type ResolvedColumn,
   type ResolvedColumns,
   type RowNode,
-} from '@opengrid/core';
+} from '@gridfold/core';
 import {
   memo,
   useEffect,
@@ -88,7 +88,7 @@ function rangeClass(segments: RangeSegment[], colIndex: number): string {
     if (colIndex === s.right) right = true;
   }
   if (!inside) return '';
-  return `og-cell-range${top ? ' og-range-t' : ''}${right ? ' og-range-r' : ''}${bottom ? ' og-range-b' : ''}${left ? ' og-range-l' : ''}`;
+  return `gf-cell-range${top ? ' gf-range-t' : ''}${right ? ' gf-range-r' : ''}${bottom ? ' gf-range-b' : ''}${left ? ' gf-range-l' : ''}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -136,7 +136,7 @@ function SelectionCheckbox({
     <input
       ref={ref}
       type="checkbox"
-      className="og-checkbox"
+      className="gf-checkbox"
       tabIndex={-1}
       checked={state === 2}
       aria-label={store.getLocaleText().selectRow}
@@ -164,11 +164,11 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
 
   const editable = !!def.editable && node.kind === 'data' && store.isCellEditable(node, column.colId);
   let className = cx(
-    'og-cell',
-    `og-align-${alignOf(def)}`,
-    props.focused && 'og-cell-focused',
-    props.editing && 'og-cell-editing',
-    editable && 'og-cell-editable',
+    'gf-cell',
+    `gf-align-${alignOf(def)}`,
+    props.focused && 'gf-cell-focused',
+    props.editing && 'gf-cell-editing',
+    editable && 'gf-cell-editable',
     props.rangeClass
   );
   if (def.cellClass) {
@@ -200,7 +200,7 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
       return (
         <input
           type="checkbox"
-          className="og-checkbox"
+          className="gf-checkbox"
           tabIndex={-1}
           checked={!!value}
           disabled={!editable}
@@ -229,10 +229,10 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
   } else if (column.isAutoGroup && node.kind === 'group') {
     content = (
       <>
-        <span className="og-indent" style={{ width: node.level * INDENT }} />
+        <span className="gf-indent" style={{ width: node.level * INDENT }} />
         <button
           type="button"
-          className={cx('og-icon-button og-toggle', expanded && 'og-toggle-open')}
+          className={cx('gf-icon-button gf-toggle', expanded && 'gf-toggle-open')}
           tabIndex={-1}
           aria-expanded={expanded}
           aria-label={expanded ? text.collapseGroup : text.expandGroup}
@@ -240,20 +240,20 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
         >
           <ChevronRightIcon />
         </button>
-        <span className="og-cell-content">
-          <span className="og-group-key">{store.formatValue(resolved, node, value)}</span>
-          <span className="og-group-count">{formatCount(node.leafChildren ? node.leafChildren.length : 0)}</span>
+        <span className="gf-cell-content">
+          <span className="gf-group-key">{store.formatValue(resolved, node, value)}</span>
+          <span className="gf-group-count">{formatCount(node.leafChildren ? node.leafChildren.length : 0)}</span>
         </span>
       </>
     );
   } else {
     content = (
       <>
-        {column.isAutoGroup && <span className="og-indent" style={{ width: (node.level + 1) * INDENT }} />}
+        {column.isAutoGroup && <span className="gf-indent" style={{ width: (node.level + 1) * INDENT }} />}
         {props.toggle === 2 && (
           <button
             type="button"
-            className={cx('og-icon-button og-toggle', expanded && 'og-toggle-open')}
+            className={cx('gf-icon-button gf-toggle', expanded && 'gf-toggle-open')}
             tabIndex={-1}
             aria-expanded={expanded}
             aria-label={expanded ? text.collapseDetail : text.expandDetail}
@@ -262,8 +262,8 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
             <ChevronRightIcon />
           </button>
         )}
-        {props.toggle === 1 && <span className="og-indent" style={{ width: INDENT }} />}
-        <span className="og-cell-content">{renderValue()}</span>
+        {props.toggle === 1 && <span className="gf-indent" style={{ width: INDENT }} />}
+        <span className="gf-cell-content">{renderValue()}</span>
       </>
     );
   }
@@ -325,7 +325,7 @@ const Row = memo(function Row(props: RowProps): ReactElement {
     return (
       <div
         role="row"
-        className="og-row og-row-detail"
+        className="gf-row gf-row-detail"
         style={style}
         aria-rowindex={props.ariaRowIndex}
         data-row-index={rowIndex}
@@ -333,7 +333,7 @@ const Row = memo(function Row(props: RowProps): ReactElement {
       >
         <div
           role="gridcell"
-          className="og-detail"
+          className="gf-detail"
           aria-colspan={displayed.all.length}
           style={{ width: props.viewportWidth > 0 ? props.viewportWidth : '100%' }}
         >
@@ -348,9 +348,9 @@ const Row = memo(function Row(props: RowProps): ReactElement {
   const options = store.getOptions();
   const rowParams = { node, data: node.data, rowIndex, api: store, context: options.context };
   let className = cx(
-    'og-row',
-    node.kind === 'group' ? 'og-row-group' : rowIndex % 2 === 1 && 'og-row-odd',
-    props.selectState === 2 && 'og-row-selected'
+    'gf-row',
+    node.kind === 'group' ? 'gf-row-group' : rowIndex % 2 === 1 && 'gf-row-odd',
+    props.selectState === 2 && 'gf-row-selected'
   );
   if (options.getRowClass) {
     const extra = options.getRowClass(rowParams);
@@ -433,15 +433,15 @@ const Row = memo(function Row(props: RowProps): ReactElement {
       data-row-id={node.id}
     >
       {displayed.left.length > 0 && (
-        <div className="og-pinned og-pinned-left" style={{ width: displayed.leftWidth }}>
+        <div className="gf-pinned gf-pinned-left" style={{ width: displayed.leftWidth }}>
           {renderSection(displayed.left, 0, displayed.left.length - 1)}
         </div>
       )}
-      <div className="og-center" style={{ width: displayed.centerWidth }}>
+      <div className="gf-center" style={{ width: displayed.centerWidth }}>
         {renderSection(displayed.center, props.colStart, Math.min(props.colEnd, displayed.center.length - 1))}
       </div>
       {displayed.right.length > 0 && (
-        <div className="og-pinned og-pinned-right" style={{ width: displayed.rightWidth }}>
+        <div className="gf-pinned gf-pinned-right" style={{ width: displayed.rightWidth }}>
           {renderSection(displayed.right, 0, displayed.right.length - 1)}
         </div>
       )}
@@ -522,9 +522,9 @@ export function Body(props: BodyProps): ReactElement {
 
   const cellAt = (target: EventTarget | null): { rowIndex: number; colId: string; el: HTMLElement } | null => {
     if (!(target instanceof Element)) return null;
-    const el = target.closest<HTMLElement>('.og-cell, .og-detail');
-    if (!el || !el.classList.contains('og-cell')) return null;
-    const rowEl = el.closest<HTMLElement>('.og-row');
+    const el = target.closest<HTMLElement>('.gf-cell, .gf-detail');
+    if (!el || !el.classList.contains('gf-cell')) return null;
+    const rowEl = el.closest<HTMLElement>('.gf-row');
     // A grid inside a detail row has rows of its own; those are not ours.
     if (!rowEl || rowEl.parentElement !== bodyRef.current) return null;
     const colId = el.dataset.colId;
@@ -669,7 +669,7 @@ export function Body(props: BodyProps): ReactElement {
   return (
     <div
       ref={bodyRef}
-      className="og-body"
+      className="gf-body"
       role="rowgroup"
       style={{ height: layout.totalHeight }}
       onMouseDown={onMouseDown}

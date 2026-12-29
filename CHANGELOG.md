@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each version of `@opengrid/core` and `@opengrid/react`. Both packages always carry the
+What changed in each version of `@gridfold/core` and `@gridfold/react`. Both packages always carry the
 same version. Before 1.0, a minor version (0.x) may change the API.
 
 ## Unreleased

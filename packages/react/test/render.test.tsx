@@ -42,7 +42,7 @@ describe('DataGrid on the server', () => {
     const many = Array.from({ length: 5000 }, (_, i) => ({ id: i, name: `Row ${i}`, price: i, organic: false }));
     const html = renderToString(<DataGrid columnDefs={columns} rowData={many} />);
 
-    const drawn = html.match(/role="row" class="og-row/g)?.length ?? 0;
+    const drawn = html.match(/role="row" class="gf-row/g)?.length ?? 0;
     expect(drawn).toBeGreaterThan(10);
     expect(drawn).toBeLessThan(60);
     expect(html).toContain('Row 0');
@@ -54,8 +54,8 @@ describe('DataGrid on the server', () => {
     const sorted: ColDef<Fruit>[] = [{ field: 'name', sort: 'desc' }, { field: 'price' }];
     const html = renderToString(<DataGrid columnDefs={sorted} rowData={fruit} theme="dark" density="compact" />);
 
-    expect(html).toContain('data-og-theme="dark"');
-    expect(html).toContain('og-density-compact');
+    expect(html).toContain('data-gf-theme="dark"');
+    expect(html).toContain('gf-density-compact');
     expect(html).toContain('aria-sort="descending"');
     expect(html.indexOf('Cherry')).toBeLessThan(html.indexOf('Banana'));
     expect(html.indexOf('Banana')).toBeLessThan(html.indexOf('Apple'));
@@ -93,11 +93,11 @@ describe('DataGrid on the server', () => {
       <DataGrid columnDefs={grouped} rowData={fruit} groupDefaultExpanded={-1} showGroupBar statusBar pagination />
     );
 
-    expect(html).toContain('og-row-group');
+    expect(html).toContain('gf-row-group');
     expect(html).toContain('$7.20'); // organic: 1.20 + 6.00
-    expect(html).toContain('og-group-bar');
-    expect(html).toContain('og-status-bar');
-    expect(html).toContain('og-pagination');
+    expect(html).toContain('gf-group-bar');
+    expect(html).toContain('gf-status-bar');
+    expect(html).toContain('gf-pagination');
   });
 
   it('counts the header as one row, however many levels of column groups it has', () => {
@@ -122,8 +122,8 @@ describe('DataGrid on the server', () => {
     );
 
     // The first header is the one tab stop of the header row, sortable or not.
-    expect(html).toMatch(/<span class="og-header-label" tabindex="0">/);
-    expect(html).toMatch(/<button type="button" class="og-header-label" tabindex="-1">/);
+    expect(html).toMatch(/<span class="gf-header-label" tabindex="0">/);
+    expect(html).toMatch(/<button type="button" class="gf-header-label" tabindex="-1">/);
   });
 
   it('names its controls from the locale text, with the column where there is one', () => {
@@ -138,6 +138,6 @@ describe('DataGrid on the server', () => {
 
     expect(html).toContain('aria-label="Narrow Name"');
     expect(html).toContain('aria-label="More for Price"');
-    expect(html).toContain('<nav class="og-pagination" aria-label="Leaves">');
+    expect(html).toContain('<nav class="gf-pagination" aria-label="Leaves">');
   });
 });

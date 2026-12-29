@@ -10,7 +10,7 @@ import {
   type GridDensity,
   type GridTheme,
   type RowNode,
-} from '@opengrid/react';
+} from '@gridfold/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatDay,
@@ -288,7 +288,7 @@ export function Demo() {
     <div className="demo" data-theme={theme}>
       <aside className="rail">
         <header className="intro">
-          <h1>OpenGrid</h1>
+          <h1>GridFold</h1>
           <p>
             An open-source data grid for React and Next.js. The {formatWhole(rowCount)} people beside this are sorted,
             filtered and grouped in your browser.

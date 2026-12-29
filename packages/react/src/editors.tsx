@@ -1,4 +1,4 @@
-import { toDateKey, type ColDef, type Column, type GridStore, type ResolvedColumn, type RowNode } from '@opengrid/core';
+import { toDateKey, type ColDef, type Column, type GridStore, type ResolvedColumn, type RowNode } from '@gridfold/core';
 import {
   useEffect,
   useRef,
@@ -58,7 +58,7 @@ function InputEditor({ kind, initialText, typed, label, onValueChange }: InputEd
 
   const common = {
     ref,
-    className: 'og-editor-input',
+    className: 'gf-editor-input',
     defaultValue: initialText,
     'aria-label': label,
     onChange: (e: { target: { value: string } }) => onValueChange(e.target.value),
@@ -118,7 +118,7 @@ function SelectEditor({
   return (
     <select
       ref={ref}
-      className="og-editor-input og-editor-select"
+      className="gf-editor-input gf-editor-select"
       aria-label={label}
       defaultValue={index === -1 ? '' : String(index)}
       onChange={(e) => {
@@ -239,7 +239,7 @@ export function EditorHost({ store, resolved, column, node, rowIndex, initialKey
   return (
     <div
       ref={wrapper}
-      className={multiline ? 'og-editor og-editor-large' : 'og-editor'}
+      className={multiline ? 'gf-editor gf-editor-large' : 'gf-editor'}
       onKeyDown={onKeyDown}
       onBlur={onBlur}
     >

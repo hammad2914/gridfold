@@ -11,8 +11,8 @@ export type BuiltInEditor = 'text' | 'number' | 'date' | 'select' | 'checkbox' |
 export type AggFuncName = 'sum' | 'avg' | 'min' | 'max' | 'count' | 'first' | 'last';
 
 /** Column ids of the columns the grid adds by itself. */
-export const GROUP_COLUMN_ID = 'og:group';
-export const SELECTION_COLUMN_ID = 'og:select';
+export const GROUP_COLUMN_ID = 'gf:group';
+export const SELECTION_COLUMN_ID = 'gf:select';
 
 /* ------------------------------------------------------------------ */
 /* Rows                                                                */

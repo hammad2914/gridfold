@@ -1,4 +1,4 @@
-import { formatText, type Column, type GridStore } from '@opengrid/core';
+import { formatText, type Column, type GridStore } from '@gridfold/core';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cx, useStoreVersion } from './context';
 import {
@@ -36,13 +36,13 @@ function MenuItem({ icon, label, onSelect, checked, marked, returnsFocus, traili
       type="button"
       role={checked === undefined ? 'menuitem' : 'menuitemradio'}
       aria-checked={checked}
-      className={cx('og-menu-item', (checked || marked) && 'og-menu-item-checked')}
+      className={cx('gf-menu-item', (checked || marked) && 'gf-menu-item-checked')}
       tabIndex={-1}
       data-returns-focus={returnsFocus ? '' : undefined}
       onClick={onSelect}
     >
-      <span className="og-menu-icon">{icon}</span>
-      <span className="og-menu-label">{label}</span>
+      <span className="gf-menu-icon">{icon}</span>
+      <span className="gf-menu-label">{label}</span>
       {trailing}
     </button>
   );
@@ -80,17 +80,17 @@ function ColumnChooser({ store, onBack }: { store: GridStore; onBack: () => void
     .filter(({ column }) => !needle || column!.headerName.toLowerCase().includes(needle));
 
   return (
-    <div className="og-column-chooser">
-      <div className="og-chooser-head">
-        <button type="button" className="og-icon-button" aria-label={text.back} onClick={onBack}>
+    <div className="gf-column-chooser">
+      <div className="gf-chooser-head">
+        <button type="button" className="gf-icon-button" aria-label={text.back} onClick={onBack}>
           <ChevronLeftIcon />
         </button>
-        <span className="og-chooser-title">{text.chooseColumns}</span>
+        <span className="gf-chooser-title">{text.chooseColumns}</span>
       </div>
-      <label className="og-search">
+      <label className="gf-search">
         <SearchIcon />
         <input
-          className="og-input"
+          className="gf-input"
           type="text"
           autoFocus
           aria-label={text.searchColumns}
@@ -99,17 +99,17 @@ function ColumnChooser({ store, onBack }: { store: GridStore; onBack: () => void
           onChange={(e) => setSearch(e.target.value)}
         />
       </label>
-      <div className="og-set-list" role="group" aria-label={text.chooseColumns}>
+      <div className="gf-set-list" role="group" aria-label={text.chooseColumns}>
         {rows.map(({ state: s, column }) => (
-          <label key={s.colId} className="og-check-row">
+          <label key={s.colId} className="gf-check-row">
             <input
               type="checkbox"
-              className="og-checkbox"
+              className="gf-checkbox"
               checked={!s.hide && !grouped.has(s.colId)}
               disabled={grouped.has(s.colId)}
               onChange={(e) => store.setColumnVisible(s.colId, e.target.checked)}
             />
-            <span className="og-check-label">{column!.headerName}</span>
+            <span className="gf-check-label">{column!.headerName}</span>
           </label>
         ))}
       </div>
@@ -177,7 +177,7 @@ export function ColumnMenu({
     run(() => store.setSortModel(direction ? [{ colId, sort: direction }] : []));
 
   return (
-    <div ref={menuRef} className="og-menu" role="menu" aria-label={column.headerName} onKeyDown={onMenuKeyDown}>
+    <div ref={menuRef} className="gf-menu" role="menu" aria-label={column.headerName} onKeyDown={onMenuKeyDown}>
       {def.sortable !== false && (
         <>
           <MenuItem icon={<ArrowUpIcon />} label={text.sortAscending} checked={sort === 'asc'} onSelect={setSort('asc')} />
@@ -188,7 +188,7 @@ export function ColumnMenu({
             onSelect={setSort('desc')}
           />
           {sort !== null && <MenuItem icon={<CloseIcon />} label={text.clearSort} onSelect={setSort(null)} />}
-          <div className="og-menu-separator" role="separator" />
+          <div className="gf-menu-separator" role="separator" />
         </>
       )}
 
@@ -200,7 +200,7 @@ export function ColumnMenu({
             marked={store.isColumnFilterActive(colId)}
             onSelect={onFilter}
           />
-          <div className="og-menu-separator" role="separator" />
+          <div className="gf-menu-separator" role="separator" />
         </>
       )}
 
@@ -233,13 +233,13 @@ export function ColumnMenu({
           onSelect={run(() => store.moveColumn(colId, after.colId, 'after'))}
         />
       )}
-      <div className="og-menu-separator" role="separator" />
+      <div className="gf-menu-separator" role="separator" />
 
       {def.resizable !== false && (
         <MenuItem icon={<ResizeIcon />} label={text.autoSizeColumn} onSelect={run(() => store.autoSizeColumn(colId))} />
       )}
       <MenuItem icon={<ResizeIcon />} label={text.autoSizeAllColumns} onSelect={run(() => store.autoSizeAllColumns())} />
-      <div className="og-menu-separator" role="separator" />
+      <div className="gf-menu-separator" role="separator" />
 
       {canGroup &&
         (groupCols.includes(colId) ? (

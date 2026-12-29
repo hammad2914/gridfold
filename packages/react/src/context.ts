@@ -1,4 +1,4 @@
-import type { GridStore } from '@opengrid/core';
+import type { GridStore } from '@gridfold/core';
 import {
   createContext,
   useContext,
@@ -37,7 +37,7 @@ export const GridContext = createContext<GridContextValue | null>(null);
 
 export function useGrid(): GridContextValue {
   const value = useContext(GridContext);
-  if (!value) throw new Error('OpenGrid: this component must be rendered inside <DataGrid>.');
+  if (!value) throw new Error('GridFold: this component must be rendered inside <DataGrid>.');
   return value;
 }
 

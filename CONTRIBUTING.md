@@ -1,4 +1,4 @@
-# Contributing to OpenGrid
+# Contributing to GridFold
 
 Thank you for helping. This page says how to take part, how the code is put together, and what a change
 needs before it can be merged.
@@ -31,7 +31,7 @@ Node 20 or later. The repository is an npm workspace: `packages/core`, `packages
 `npm run check` builds, typechecks and tests in one go; it is what the CI runs.
 
 The demo uses the built packages. While working on one, run its watcher in a second terminal, for
-example `npm run dev -w @opengrid/react`, and the demo picks up each rebuild.
+example `npm run dev -w @gridfold/react`, and the demo picks up each rebuild.
 
 ## Sending a change
 
@@ -57,7 +57,7 @@ By sending a pull request you agree that your contribution is licensed under the
 
 ## How the code is laid out
 
-**`@opengrid/core` holds every decision; `@opengrid/react` only draws.** If a feature can be described
+**`@gridfold/core` holds every decision; `@gridfold/react` only draws.** If a feature can be described
 without the words "element", "pixel" or "click", it belongs in the core, where it can be tested without a
 browser.
 
@@ -74,7 +74,7 @@ browser.
 ## Conventions
 
 - TypeScript, strict. No runtime dependencies in either package.
-- Class names start with `og-`; custom properties with `--og-`. Colours and sizes go through a custom
+- Class names start with `gf-`; custom properties with `--gf-`. Colours and sizes go through a custom
   property, never a literal in a rule.
 - Every string the user can read comes from `localeText` (`packages/core/src/locale.ts`).
 - Everything that can be done with the mouse can be done with the keyboard, and keeps a visible focus
@@ -86,7 +86,7 @@ browser.
 
 ## Original work only
 
-OpenGrid is MIT licensed, and everything in it must be yours to contribute under that licence. Do not
+GridFold is MIT licensed, and everything in it must be yours to contribute under that licence. Do not
 copy code from other grid libraries, whatever their licence, and in particular not from commercial or
 "enterprise" editions. Describing a behaviour and writing it afresh is fine; pasting an implementation is
 not.
@@ -101,6 +101,6 @@ Both packages always carry the same version.
    exactly what each package would publish.
 4. Commit, tag `v0.2.0`, push, and publish a GitHub release for the tag. The `Release` workflow then
    builds, tests and publishes both packages to npm. It needs an `NPM_TOKEN` secret with publish rights
-   to the `@opengrid` scope.
+   to the `@gridfold` scope.
 
-To publish by hand instead: `npm publish -w @opengrid/core -w @opengrid/react`.
+To publish by hand instead: `npm publish -w @gridfold/core -w @gridfold/react`.

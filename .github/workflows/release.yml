@@ -1,7 +1,7 @@
 name: Release
 
 # Publishes both packages to npm when a GitHub release is published.
-# Needs a repository secret named NPM_TOKEN with publish rights to the @opengrid scope.
+# Needs a repository secret named NPM_TOKEN with publish rights to the @gridfold scope.
 
 on:
   release:
@@ -30,6 +30,6 @@ jobs:
             echo "The release tag is $GITHUB_REF_NAME but the packages are at $version." >&2
             exit 1
           fi
-      - run: npm publish -w @opengrid/core -w @opengrid/react --access public
+      - run: npm publish -w @gridfold/core -w @gridfold/react --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

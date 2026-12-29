@@ -10,7 +10,7 @@ import {
   type GridStore,
   type JoinOperator,
   type LocaleText,
-} from '@opengrid/core';
+} from '@gridfold/core';
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
 import { cx, formatCount, useStoreVersion } from './context';
 import { SearchIcon } from './icons';
@@ -158,9 +158,9 @@ function ConditionFilter({ store, column, kind }: { store: GridStore; column: Co
   const renderCondition = (index: 0 | 1): ReactElement => {
     const condition = draft.conditions[index];
     return (
-      <div className="og-filter-condition">
+      <div className="gf-filter-condition">
         <select
-          className="og-input og-select"
+          className="gf-input gf-select"
           aria-label={text.filterCondition}
           value={condition.type}
           onChange={(e) => setCondition(index, { type: e.target.value }, true)}
@@ -173,7 +173,7 @@ function ConditionFilter({ store, column, kind }: { store: GridStore; column: Co
         </select>
         {needsValue(condition.type) && (
           <input
-            className="og-input"
+            className="gf-input"
             type={inputType}
             inputMode={kind === 'number' ? 'decimal' : undefined}
             data-autofocus={index === 0 ? '' : undefined}
@@ -185,7 +185,7 @@ function ConditionFilter({ store, column, kind }: { store: GridStore; column: Co
         )}
         {condition.type === 'inRange' && (
           <input
-            className="og-input"
+            className="gf-input"
             type={inputType}
             inputMode={kind === 'number' ? 'decimal' : undefined}
             aria-label={text.to}
@@ -199,13 +199,13 @@ function ConditionFilter({ store, column, kind }: { store: GridStore; column: Co
   };
 
   return (
-    <div className="og-filter-panel">
+    <div className="gf-filter-panel">
       {renderCondition(0)}
       {firstComplete && (
         <>
-          <div className="og-filter-join" role="radiogroup" aria-label={text.joinConditions}>
+          <div className="gf-filter-join" role="radiogroup" aria-label={text.joinConditions}>
             {(['AND', 'OR'] as const).map((operator) => (
-              <label key={operator} className="og-radio">
+              <label key={operator} className="gf-radio">
                 <input
                   type="radio"
                   name={`${id}-join`}
@@ -219,10 +219,10 @@ function ConditionFilter({ store, column, kind }: { store: GridStore; column: Co
           {renderCondition(1)}
         </>
       )}
-      <div className="og-filter-actions">
+      <div className="gf-filter-actions">
         <button
           type="button"
-          className="og-button"
+          className="gf-button"
           onClick={() => {
             setDraft(toDraft(null, kind));
             store.setColumnFilter(column.colId, null);
@@ -292,11 +292,11 @@ function SetFilter({ store, column }: { store: GridStore; column: Column }) {
   const listed = visible.slice(0, MAX_LISTED);
 
   return (
-    <div className="og-filter-panel og-set-filter">
-      <label className="og-search">
+    <div className="gf-filter-panel gf-set-filter">
+      <label className="gf-search">
         <SearchIcon />
         <input
-          className="og-input"
+          className="gf-input"
           type="text"
           data-autofocus=""
           aria-label={text.searchValues}
@@ -306,31 +306,31 @@ function SetFilter({ store, column }: { store: GridStore; column: Column }) {
         />
       </label>
       {visible.length === 0 ? (
-        <p className="og-empty-note">{text.noValues}</p>
+        <p className="gf-empty-note">{text.noValues}</p>
       ) : (
         <>
-          <label className="og-check-row og-check-all">
-            <input ref={selectAllRef} type="checkbox" className="og-checkbox" checked={allOn} onChange={toggleAll} />
+          <label className="gf-check-row gf-check-all">
+            <input ref={selectAllRef} type="checkbox" className="gf-checkbox" checked={allOn} onChange={toggleAll} />
             <span>{needle ? text.selectAllResults : text.selectAll}</span>
           </label>
-          <div className="og-set-list" role="group" aria-label={column.headerName}>
+          <div className="gf-set-list" role="group" aria-label={column.headerName}>
             {listed.map((v) => (
-              <label key={v.key} className="og-check-row">
-                <input type="checkbox" className="og-checkbox" checked={isOn(v.key)} onChange={() => toggle(v.key)} />
-                <span className={cx('og-check-label', v.key === '' && 'og-muted')}>{v.label}</span>
-                {v.count > 0 && <span className="og-count">{formatCount(v.count)}</span>}
+              <label key={v.key} className="gf-check-row">
+                <input type="checkbox" className="gf-checkbox" checked={isOn(v.key)} onChange={() => toggle(v.key)} />
+                <span className={cx('gf-check-label', v.key === '' && 'gf-muted')}>{v.label}</span>
+                {v.count > 0 && <span className="gf-count">{formatCount(v.count)}</span>}
               </label>
             ))}
             {visible.length > listed.length && (
-              <p className="og-empty-note">
+              <p className="gf-empty-note">
                 {formatText(text.moreValues, { count: formatCount(visible.length - listed.length) })}
               </p>
             )}
           </div>
         </>
       )}
-      <div className="og-filter-actions">
-        <button type="button" className="og-button" onClick={() => store.setColumnFilter(column.colId, null)}>
+      <div className="gf-filter-actions">
+        <button type="button" className="gf-button" onClick={() => store.setColumnFilter(column.colId, null)}>
           {text.clearFilter}
         </button>
       </div>
@@ -390,7 +390,7 @@ function FloatingInput({ store, column, kind }: { store: GridStore; column: Colu
 
   return (
     <input
-      className="og-input og-floating-input"
+      className="gf-input gf-floating-input"
       type={kind === 'date' ? 'date' : 'text'}
       inputMode={kind === 'number' ? 'decimal' : undefined}
       aria-label={formatText(text.filterFor, { column: column.headerName })}
@@ -439,7 +439,7 @@ function FloatingSetButton({
   return (
     <button
       type="button"
-      className={cx('og-input og-floating-set', !!model && 'og-floating-set-active')}
+      className={cx('gf-input gf-floating-set', !!model && 'gf-floating-set-active')}
       aria-label={formatText(text.filterFor, { column: column.headerName })}
       aria-haspopup="dialog"
       onClick={(e) => onOpen(e.currentTarget)}

@@ -6,7 +6,7 @@ import type {
   GridApi,
   GridOptions,
   RowNode,
-} from '@opengrid/core';
+} from '@gridfold/core';
 import type { ComponentType, CSSProperties, ReactNode } from 'react';
 
 export interface CellRendererProps<TData = any, TValue = any> extends CellParams<TData, TValue> {

@@ -1,6 +1,6 @@
 # Code of conduct
 
-OpenGrid is built in the open by people who give their time to it. This page says how we treat each
+GridFold is built in the open by people who give their time to it. This page says how we treat each
 other in issues, pull requests, discussions and anywhere else the project is talked about.
 
 ## What we expect

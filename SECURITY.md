@@ -12,7 +12,7 @@ described in the changelog, with credit to you unless you would rather not be na
 
 ## Supported versions
 
-Fixes go into the latest release. OpenGrid is before 1.0, so older versions are not patched.
+Fixes go into the latest release. GridFold is before 1.0, so older versions are not patched.
 
 ## What to keep in mind when using the grid
 

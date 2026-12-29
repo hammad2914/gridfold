@@ -5,7 +5,7 @@ type IconProps = SVGProps<SVGSVGElement>;
 function Icon({ children, ...props }: IconProps): ReactElement {
   return (
     <svg
-      className="og-icon"
+      className="gf-icon"
       width="16"
       height="16"
       viewBox="0 0 16 16"
