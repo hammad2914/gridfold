@@ -4,6 +4,14 @@
   "version": "0.1.0",
   "description": "OpenGrid - an open-source data grid for React and Next.js",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hammad2914/opengrid.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hammad2914/opengrid/issues"
+  },
+  "homepage": "https://github.com/hammad2914/opengrid#readme",
   "type": "module",
   "workspaces": [
     "packages/*",
