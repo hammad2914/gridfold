@@ -104,8 +104,6 @@ In code: `api.setPage(2)` (pages count from 0), `api.setPageSize(50)`, `api.getP
 
 ## Rows that stay in place {#pinned}
 
-{{badge Next release}}
-
 `pinnedTopRows` and `pinnedBottomRows` keep rows in view while the others scroll. `totalRow` adds a row
 of totals at the bottom.
 

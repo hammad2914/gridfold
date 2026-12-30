@@ -79,7 +79,7 @@ date, and it reads the same on the server and in the browser.
 
 People resize a column by dragging the right edge of its header. A double-click on that edge sizes the
 column to fit its content. From the keyboard, the column menu has "Autosize this column" and
-"Set width" {{badge Next release}}, which takes an exact number of pixels.
+"Set width", which takes an exact number of pixels.
 
 Set `resizable: false` to fix a column's width.
 

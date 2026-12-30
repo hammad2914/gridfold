@@ -12,7 +12,7 @@ no runtime dependencies besides React.
 you can try in the page, and a reference of every option and method.
 **[Try the live demo](https://hammad2914.github.io/gridfold/demo/)** with 100,000 rows, in your browser.
 
-> **Status: 0.1, early.** The API may still change before 1.0.
+> **Status: 0.2, early.** The API may still change before 1.0.
 
 ```tsx
 import { DataGrid, type ColDef } from '@gridfold/react';

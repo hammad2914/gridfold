@@ -1,6 +1,6 @@
 {
   "name": "@gridfold/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GridFold for React and Next.js: a virtualized data grid with sorting, filtering, grouping, pinned columns, cell editing, range selection and master/detail.",
   "license": "MIT",
   "repository": {
@@ -53,7 +53,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@gridfold/core": "0.1.0"
+    "@gridfold/core": "0.2.0"
   },
   "peerDependencies": {
     "react": ">=18",

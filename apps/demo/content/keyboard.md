@@ -48,9 +48,9 @@ and otherwise moves down.
 | Keys | What they do |
 | --- | --- |
 | <kbd>Ctrl</kbd> <kbd>C</kbd>, <kbd>Ctrl</kbd> <kbd>X</kbd>, <kbd>Ctrl</kbd> <kbd>V</kbd> | Copy, cut, paste |
-| <kbd>Ctrl</kbd> <kbd>D</kbd>, <kbd>Ctrl</kbd> <kbd>R</kbd> | With `fillHandle`, fill the selected range down from its top row, or right from its first column {{badge Next release}} |
-| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd>, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> | Fill up from the bottom row, or left from the last column {{badge Next release}} |
-| <kbd>Shift</kbd> <kbd>F10</kbd>, or the menu key | With `contextMenu`, open the menu of the cell {{badge Next release}} |
+| <kbd>Ctrl</kbd> <kbd>D</kbd>, <kbd>Ctrl</kbd> <kbd>R</kbd> | With `fillHandle`, fill the selected range down from its top row, or right from its first column |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd>, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> | Fill up from the bottom row, or left from the last column |
+| <kbd>Shift</kbd> <kbd>F10</kbd>, or the menu key | With `contextMenu`, open the menu of the cell |
 
 ### Groups and detail rows {#groups}
 
@@ -72,7 +72,7 @@ The headers are one stop for <kbd>Tab</kbd>, before the cells.
 | <kbd>↓</kbd> | Goes to the rows |
 
 The column menu holds everything a mouse can do to a column: sort, filter, pin, move left or right,
-set an exact width {{badge Next release}}, autosize, group and hide.
+set an exact width, autosize, group and hide.
 
 ## In a menu {#menus}
 

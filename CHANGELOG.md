@@ -3,7 +3,7 @@
 What changed in each version of `@gridfold/core` and `@gridfold/react`. Both packages always carry the
 same version. Before 1.0, a minor version (0.x) may change the API.
 
-## Unreleased
+## 0.2.0 (2026-12-30)
 
 - Rows no longer run out at the tallest element a browser can draw, at several hundred thousand rows. The
   demo has a choice of 1,000,000.

@@ -65,8 +65,6 @@ there. See the note under [Values and how they are shown](/docs/columns/#values)
 
 ## A total for the whole grid {#total-row}
 
-{{badge Next release}}
-
 `totalRow` adds a row at the bottom that stays in place. It shows the same `aggFunc` results, over every
 row that passes the filters. It works with or without groups. The example at the top of this page has
 one.
@@ -95,4 +93,4 @@ as text, `children` holds what is directly under it, `leafChildren` holds every 
 
 Groups follow the sort. Sort by the group column, or by a column with an `aggFunc`, and the groups are
 put in that order. A grouped column's own [`comparator`](/docs/sorting-and-filtering/#comparator) orders
-its groups {{badge Next release}}.
+its groups.

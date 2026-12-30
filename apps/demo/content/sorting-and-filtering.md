@@ -73,7 +73,7 @@ filters as you type.
 | `>100`, `>=100`, `<50`, `<=50` | Greater than, and so on |
 | `!=0` or `<>0` | Does not equal 0 |
 | `10..20` or `10 to 20` | Between 10 and 20 |
-| `1,000..2,000` | Thousands separators are ignored {{badge Next release}} |
+| `1,000..2,000` | Thousands separators are ignored |
 
 ### Settings {#filter-params}
 

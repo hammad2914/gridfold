@@ -1,6 +1,6 @@
 {
   "name": "@gridfold/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Headless, framework-agnostic engine for GridFold: columns, sorting, filtering, grouping, aggregation, selection, editing and export.",
   "license": "MIT",
   "repository": {

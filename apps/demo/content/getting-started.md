@@ -149,8 +149,8 @@ Still stuck? [Open an issue](https://github.com/hammad2914/gridfold/issues) with
 
 ## About versions
 
-These pages describe the `main` branch. A few features are newer than the latest release on npm. They
-carry this mark: {{badge Next release}}. They arrive with the next version.
+These pages describe the `main` branch. A feature that is newer than the latest release on npm
+carries this mark: {{badge Next release}}. It arrives with the next version.
 
 ## Where next
 

@@ -4,14 +4,4 @@
  *
  * Empty this list when a release is made (see "Releasing" in CONTRIBUTING.md).
  */
-export const UNRELEASED: string[] = [
-  'fillHandle',
-  'contextMenu',
-  'pinnedTopRows',
-  'pinnedBottomRows',
-  'totalRow',
-  'fillRangeTo',
-  'fillSelection',
-  'fillDown',
-  'getPinnedRows',
-];
+export const UNRELEASED: string[] = [];

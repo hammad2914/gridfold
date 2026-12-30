@@ -118,8 +118,6 @@ more hooks change values on their way out and in:
 
 ## Filling cells {#fill}
 
-{{badge Next release}}
-
 `fillHandle` puts a small square on the corner of the selection. Drag it over the cells below, above or
 beside, and they are filled from the selected ones. It needs `cellSelection`, and only editable cells
 change.
@@ -147,8 +145,6 @@ In code: `api.fillSelection('down')`, and `api.fillRangeTo(rowIndex, colId, { se
 does what a drag to that cell does.
 
 ## The right-click menu {#context-menu}
-
-{{badge Next release}}
 
 `contextMenu` opens a menu on a right-click on a cell, with Cut, Copy, Paste, "Download as CSV" and,
 when rows are selected, "Download selected rows as CSV". <kbd>Shift</kbd> <kbd>F10</kbd> and the menu
