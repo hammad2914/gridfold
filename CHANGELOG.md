@@ -7,6 +7,10 @@ same version. Before 1.0, a minor version (0.x) may change the API.
 
 - Rows no longer run out at the tallest element a browser can draw, at several hundred thousand rows. The
   demo has a choice of 1,000,000.
+- The website has a front page, with a grid to try, and a new look. The documentation starts at
+  `/docs/getting-started/`.
+- The demo shows four different grids: people, a budget to type in, weather readings that change as you
+  watch, and recipes that open. Each uses the full width of the window.
 - Documentation: the website is now a documentation site, with a guide for each feature, live examples
   that show the code they run, a reference of every option, method and type, and search. The demo moved
   to `/demo/`.

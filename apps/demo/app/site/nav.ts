@@ -38,13 +38,13 @@ export const NAV: NavGroup[] = [
   },
 ];
 
-/** The page the site opens on. It lives at `/`; every other page at `/docs/<slug>/`. */
-export const HOME_SLUG = 'getting-started';
+/** The page the documentation opens on. */
+export const FIRST_SLUG = 'getting-started';
 
 export const SLUGS: string[] = NAV.flatMap((group) => group.pages.map((page) => page.slug));
 
 export function hrefFor(slug: string): string {
-  return slug === HOME_SLUG ? '/' : `/docs/${slug}/`;
+  return `/docs/${slug}/`;
 }
 
 export function groupOf(slug: string): NavGroup | undefined {

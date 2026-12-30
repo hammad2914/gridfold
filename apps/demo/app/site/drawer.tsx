@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CloseIcon, MenuIcon } from './icons';
+import { CloseIcon, MenuIcon, Mark } from './icons';
 
 /**
  * The site's menu on a narrow screen: a panel that slides in from the edge, over the page.
@@ -108,7 +108,10 @@ export function Drawer({ children }: { children: ReactNode }) {
         <div ref={scroller} className="drawer-scroller">
           <nav ref={sheet} className="drawer-sheet" aria-label="Site">
             <div className="drawer-head">
-              <span className="wordmark">GridFold</span>
+              <span className="wordmark">
+                <Mark />
+                GridFold
+              </span>
               <button
                 ref={(button) => button?.setAttribute('autofocus', '')}
                 type="button"

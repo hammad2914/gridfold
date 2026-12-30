@@ -17,6 +17,11 @@ export class DemoPage {
     await expect(this.status).toContainText(rows.toLocaleString('en-US'));
   }
 
+  /** Opens the settings behind the Options button. */
+  async openOptions(): Promise<void> {
+    await this.page.locator('summary', { hasText: 'Options' }).click();
+  }
+
   /** A row by its place in the grid, counted from 0. */
   row(index: number): Locator {
     return this.grid.locator(`[data-row-index="${index}"]`).first();

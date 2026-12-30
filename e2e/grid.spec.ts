@@ -456,6 +456,7 @@ test('fills up, right and left from the keyboard', async ({ page }) => {
 test('keeps pinned rows and the total in place while the others scroll', async ({ page }) => {
   await demo.open();
   const names = (await demo.shown('name')).slice(0, 3);
+  await demo.openOptions();
   await page.getByLabel('Keep the first two people in place').check();
   const top = demo.grid.locator('.gf-pinned-rows-top [role="row"]');
   await expect(top).toHaveCount(2);
@@ -553,6 +554,7 @@ test('downloads what is shown as CSV', async ({ page }) => {
 
 test('splits the rows into pages', async ({ page }) => {
   await demo.open();
+  await demo.openOptions();
   await page.getByLabel('Split the rows into pages').check();
   const pages = page.getByRole('navigation', { name: 'Pages' });
   await expect(pages).toContainText('of 1,000');
@@ -567,14 +569,14 @@ test('follows the system theme until told otherwise, and again when asked to', a
   await page.emulateMedia({ colorScheme: 'dark' });
   await demo.open();
   const background = () => demo.grid.evaluate((grid) => getComputedStyle(grid.closest('.gf-grid')!).backgroundColor);
-  await expect(page.getByRole('radio', { name: 'System' })).toBeChecked();
   const dark = await background();
 
-  await page.getByRole('radio', { name: 'Light' }).check();
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
   await expect.poll(background).not.toBe(dark);
   const light = await background();
 
-  await page.getByRole('radio', { name: 'System' }).check();
+  // Choosing what the system says is the same as following it again.
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expect.poll(background).toBe(dark);
   await page.emulateMedia({ colorScheme: 'light' });
   await expect.poll(background).toBe(light);

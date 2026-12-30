@@ -1,105 +1,98 @@
-/* The demo page around the grid: notes in the margin, the grid as the page. */
-
-/* ------------------------------------------------------------------ */
-/* Layout: notes in the margin, the grid as the page                   */
-/* ------------------------------------------------------------------ */
+/* The demo pages: a row of grids to choose from, then one grid with the rest of the window. */
 
 .demo {
-  display: grid;
-  grid-template-columns: 19.5rem minmax(0, 1fr);
-  /* The site header sits above the demo; the grid takes the rest of the window. */
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-sizing: border-box;
   height: calc(100dvh - var(--header-height));
+  padding: 0.25rem clamp(1rem, 3vw, 2.5rem) 1.5rem;
   font-size: 0.875rem;
-  background: var(--paper);
+}
+
+/* The same pills as the buttons over the grid on the front page. */
+.demo-grids ul {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-grids a {
+  display: flex;
+  align-items: center;
+  height: 2.375rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.demo-grids a:hover {
+  background: var(--sheet);
   color: var(--ink);
 }
 
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
-  padding: 2rem 1.5rem 1.5rem 1.75rem;
-  overflow-y: auto;
-  border-right: 1px solid var(--rule);
+.demo-grids a[aria-current] {
+  background: light-dark(#171a2b, #e9ecf8);
+  color: light-dark(#ffffff, #171a2b);
 }
 
 .work {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
   min-width: 0;
   min-height: 0;
-  padding: 1rem 1.25rem 1.25rem;
+}
+
+.work:focus {
+  outline: none;
+}
+
+.work-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2.5rem;
+}
+
+.work-words {
+  flex: 1 1 22rem;
+  max-width: 38rem;
+}
+
+.work h1 {
+  margin: 0 0 0.375rem;
+  font-size: 1.75rem;
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.work-words p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .sheet {
   flex: 1 1 auto;
   min-height: 0;
+  border-radius: 18px;
+  box-shadow: 0 40px 70px -40px light-dark(rgb(42 47 107 / 0.45), rgb(0 0 0 / 0.8));
 }
 
-/* ------------------------------------------------------------------ */
-/* Margin notes                                                        */
-/* ------------------------------------------------------------------ */
-
-.intro h1 {
-  margin: 0 0 0.75rem;
-  font-family: 'Fira Sans Condensed', 'Fira Sans', system-ui, sans-serif;
-  font-size: 2.75rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.01em;
-}
-
-.intro p {
-  margin: 0;
-  font-size: 0.9375rem;
-  line-height: 1.55;
-}
-
-.rail h2 {
-  margin: 0 0 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.tries {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.84375rem;
-  line-height: 1.5;
-}
-
-.tries li {
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--rule);
-}
-
-.tries li:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-
-.look {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.look h2 {
-  margin-bottom: 0;
-}
-
-.colophon {
-  margin: auto 0 0;
-  padding-top: 0.5rem;
-  color: var(--ink-soft);
-  font-size: 0.78125rem;
-}
-
-.colophon a,
-.intro a {
-  color: var(--accent);
+.sheet > .gf-grid {
+  --gf-radius: 18px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -110,7 +103,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.625rem 0.875rem;
+  gap: 0.625rem;
 }
 
 .field {
@@ -122,17 +115,16 @@
 }
 
 .field-grow {
-  flex: 1 1 16rem;
-  max-width: 28rem;
+  flex: 0 1 18rem;
 }
 
 .field input,
 .field select,
 .action {
-  height: 2.125rem;
-  padding: 0 0.625rem;
+  height: 2.5rem;
+  padding: 0 0.875rem;
   border: 1px solid var(--control-rule);
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: var(--sheet);
   color: var(--ink);
   font: inherit;
@@ -140,7 +132,7 @@
 }
 
 .field select {
-  padding: 0 0.375rem;
+  padding: 0 0.625rem;
   cursor: pointer;
 }
 
@@ -150,18 +142,63 @@
 }
 
 .action {
-  margin-left: auto;
-  padding: 0 0.875rem;
-  font-weight: 500;
+  flex: none;
+  padding: 0 1.25rem;
+  border-color: transparent;
+  border-radius: 999px;
+  background: #3d4bff;
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .action:hover {
-  border-color: var(--ink);
+  background: #2937ea;
 }
 
-.colophon a:focus-visible,
-.intro a:focus-visible,
+.action-quiet {
+  border-color: var(--control-rule);
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.action-quiet:hover {
+  border-color: var(--ink);
+  background: var(--sheet);
+}
+
+.options {
+  position: relative;
+}
+
+.options summary {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  list-style: none;
+}
+
+.options summary::-webkit-details-marker {
+  display: none;
+}
+
+.options-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  width: 17rem;
+  padding: 1.125rem;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+}
+
 .field input:focus-visible,
 .field select:focus-visible,
 .action:focus-visible,
@@ -186,74 +223,8 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Cells the demo draws itself                                         */
+/* The projects of a person                                            */
 /* ------------------------------------------------------------------ */
-
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-}
-
-.status::before {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--status-dot, var(--ink-soft));
-}
-
-.status-new {
-  --status-dot: var(--accent);
-}
-
-.status-leave {
-  --status-dot: var(--warn);
-}
-
-.status-active {
-  --status-dot: var(--good);
-}
-
-.status-leaving {
-  --status-dot: var(--bad);
-}
-
-.status-left {
-  color: var(--ink-soft);
-}
-
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.progress-track {
-  flex: 1 1 auto;
-  height: 4px;
-  min-width: 2rem;
-  border-radius: 2px;
-  background: var(--rule);
-  overflow: hidden;
-}
-
-.progress-fill {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-}
-
-.progress-full {
-  background: var(--good);
-}
-
-.progress-figure {
-  flex: none;
-  width: 2.6em;
-  text-align: right;
-}
 
 .detail {
   max-width: 46rem;
@@ -266,26 +237,114 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Small screens: notes first, then the grid                           */
+/* Budget                                                              */
 /* ------------------------------------------------------------------ */
+
+.gf-grid .over-limit {
+  background: light-dark(#fdecea, #42211f);
+  color: light-dark(#a1261d, #ffaaa2);
+  font-weight: 600;
+}
+
+.gf-grid .year-total {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Weather                                                             */
+/* ------------------------------------------------------------------ */
+
+.reading {
+  padding: 0.125rem 0.375rem;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+@keyframes reading-new {
+  from {
+    background: light-dark(#cdd4ff, #3d4890);
+  }
+}
+
+.reading-new {
+  animation: reading-new 1.4s ease-out;
+}
+
+.wind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wind path {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trend {
+  display: block;
+}
+
+.trend polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.trend circle {
+  fill: var(--accent);
+}
+
+/* ------------------------------------------------------------------ */
+/* Recipes                                                             */
+/* ------------------------------------------------------------------ */
+
+.recipe {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 32rem);
+  align-items: start;
+  gap: 1.25rem 2.5rem;
+}
+
+.recipe ol {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  white-space: normal;
+}
+
+.recipe li + li {
+  margin-block-start: 0.5rem;
+}
+
+.recipe li::marker {
+  color: var(--ink-soft);
+}
+
+/* ------------------------------------------------------------------ */
+/* Small screens                                                       */
+/* ------------------------------------------------------------------ */
+
+/* Beside the words there is room for one line of controls. */
+@media (min-width: 80rem) {
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .field-grow {
+    width: 16rem;
+  }
+}
 
 @media (max-width: 60rem) {
   .demo {
-    display: block;
     height: auto;
     min-height: calc(100dvh - var(--header-height));
-  }
-
-  .rail {
-    gap: 1.25rem;
-    padding: 1.5rem 1.25rem 1.25rem;
-    overflow: visible;
-    border-right: 0;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .work {
-    padding: 1rem 0.75rem 1.25rem;
   }
 
   .sheet {
@@ -294,34 +353,33 @@
     min-height: 26rem;
   }
 
-  .action {
-    margin-left: 0;
+  .toolbar {
+    width: 100%;
   }
 }
 
-/* On a phone the grid comes right after the introduction, and the notes follow it. */
-@media (max-width: 40rem) {
-  .demo {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 1.5rem 0 1.25rem;
+@media (max-width: 44rem) {
+  .demo-grids a {
+    padding-inline: 0.8125rem;
   }
 
-  .rail {
-    display: contents;
+  .field-grow {
+    flex-basis: 100%;
   }
 
-  .rail > * {
-    order: 1;
-    margin: 0 1.25rem;
+  .options-panel {
+    inset-inline: 0 auto;
   }
 
-  .rail > .intro {
-    order: 0;
+  .recipe {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: calc(100vw - 5rem);
   }
+}
 
-  .work {
-    padding-block: 0;
+@media (forced-colors: active) {
+  .demo-grids a[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

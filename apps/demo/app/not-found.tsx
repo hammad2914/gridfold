@@ -6,7 +6,7 @@ export default function NotFound() {
     <PlainPage title="There is no page here">
       <p>The link you followed may be old, or the address may have a typing mistake in it.</p>
       <p>
-        Go to the <Link href="/">documentation</Link> or the <Link href="/demo/">live demo</Link>, or press{' '}
+        Go to the <Link href="/docs/getting-started/">documentation</Link> or the <Link href="/demo/">live demo</Link>, or press{' '}
         <kbd>/</kbd> to search.
       </p>
     </PlainPage>

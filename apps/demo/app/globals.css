@@ -4,31 +4,32 @@
  */
 
 /* ------------------------------------------------------------------ */
-/* Colours: paper, ink and a highlighter                               */
+/* Colours: paper in soft light, one strong blue                       */
 /* ------------------------------------------------------------------ */
 
 :root {
   /* Follow the system, unless the reader pinned a scheme: the tag in <head> says which. */
   color-scheme: light dark;
 
-  --paper: light-dark(#f3f5f9, #0f1219);
-  --sheet: light-dark(#ffffff, #151923);
-  --ink: light-dark(#1c2333, #e7eaf1);
-  --ink-soft: light-dark(#5d6679, #b6bdcb);
-  --rule: light-dark(#d4d9e3, #2e3546);
-  --control-rule: light-dark(#858da0, #6b7489);
-  --accent: light-dark(#2a3fcf, #afb9fb);
-  --accent-soft: light-dark(#e9ecfc, #1f2540);
+  --paper: light-dark(#ffffff, #0f1220);
+  --wash: light-dark(#f3f5fc, #191e31);
+  --sheet: light-dark(#ffffff, #171b2c);
+  --ink: light-dark(#171a2b, #eceefa);
+  --ink-soft: light-dark(#51566f, #b0b6d0);
+  --rule: light-dark(#e6e9f4, #282e48);
+  --control-rule: light-dark(#868ca8, #6b7398);
+  --accent: light-dark(#3340e0, #aab3ff);
+  --accent-soft: light-dark(#e9ebff, #252c52);
   --marker: light-dark(#ffe45c, #ffd84d);
   --marker-ink: light-dark(#1c2333, #1a1503);
-  --marker-soft: light-dark(#fff6c9, #332e14);
+  --marker-soft: light-dark(#fff3b8, #3a3315);
   --good: light-dark(#1c7a45, #58c98a);
   --warn: light-dark(#a87400, #e3b341);
   --bad: light-dark(#c2342b, #ff8278);
 
   /* Code */
-  --code-bg: light-dark(#ffffff, #11141c);
-  --code-comment: light-dark(#5d6679, #b6bdcb);
+  --code-bg: light-dark(#f8f9ff, #171a2b);
+  --code-comment: light-dark(#585f7d, #b1b8d2);
   --code-string: light-dark(#17693c, #7ee0a8);
   --code-keyword: light-dark(#2a3fcf, #afb9fb);
   --code-number: light-dark(#9a4700, #f0b270);
@@ -36,8 +37,23 @@
   --code-tag: light-dark(#b3261e, #ff9d94);
   --code-prop: light-dark(#0b5c8a, #7cc7ff);
 
-  --shadow: 0 1px 2px rgb(15 18 25 / 0.12), 0 12px 32px -8px rgb(15 18 25 / 0.3);
-  --header-height: 3.5rem;
+  /* The light behind the top of a page: blue from the left, peach from the right. */
+  --glow-ground: light-dark(#f7f8ff, #12162a);
+  --glow:
+    radial-gradient(64rem 38rem at 86% 52%, light-dark(#ffd9c2, rgb(255 122 74 / 0.2)), transparent 70%),
+    radial-gradient(64rem 44rem at 8% 62%, light-dark(#cfe0ff, rgb(61 99 255 / 0.3)), transparent 70%),
+    radial-gradient(56rem 32rem at 50% 108%, light-dark(#e4d8ff, rgb(139 92 255 / 0.24)), transparent 70%);
+
+  /* The folded sheet on the front page */
+  --fold-paper: light-dark(#ffffff, #222843);
+  --fold-head: light-dark(#f7f8fe, #2a3152);
+  --fold-rule: light-dark(#e9ebf5, #343c60);
+  --fold-shade: light-dark(rgb(42 47 107 / 0.14), rgb(5 7 20 / 0.42));
+
+  --radius: 10px;
+  --radius-sheet: 20px;
+  --shadow: 0 1px 2px rgb(23 26 43 / 0.1), 0 30px 60px -18px light-dark(rgb(42 47 107 / 0.45), rgb(0 0 0 / 0.8));
+  --header-height: 4.25rem;
   --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
@@ -60,10 +76,33 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 1rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+/* The light of the front page, quieter, behind the top of every other page. */
+body {
+  position: relative;
+  isolation: isolate;
+}
+
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 32rem;
+  /* Two plain gradients: Safari draws this again for every frame of a grid that scrolls over it. */
+  background:
+    linear-gradient(transparent, var(--paper)),
+    linear-gradient(100deg, light-dark(#dce8ff, #1a2452), light-dark(#fbfbff, #141830) 50%, light-dark(#ffe6d6, #35232c));
+}
+
+/* On the demo page it ends above the grid, which then scrolls twice as fast in Safari. */
+body:has(.demo)::before {
+  height: 10rem;
 }
 
 .visually-hidden {
@@ -92,7 +131,7 @@ body {
   inset-inline-start: 0.5rem;
   z-index: 60;
   padding: 0.5rem 0.875rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: var(--ink);
   color: var(--sheet);
   font-weight: 500;
@@ -104,15 +143,16 @@ body {
   transform: none;
 }
 
-/* Key names are marked the way the grid marks a selection: with the highlighter. */
+/* Key names, and things to type: a small key cap. */
 kbd {
-  padding: 0.05em 0.35em;
-  border-radius: 2px;
-  background: var(--marker);
-  color: var(--marker-ink);
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--control-rule);
+  border-block-end-width: 2px;
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--ink);
   font: inherit;
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -141,6 +181,7 @@ kbd {
 /* Header                                                              */
 /* ------------------------------------------------------------------ */
 
+/* Glass: the light at the top of a page shines through it. */
 .site-header {
   position: sticky;
   inset-block-start: 0;
@@ -150,38 +191,69 @@ kbd {
   gap: 0.75rem;
   box-sizing: border-box;
   height: var(--header-height);
-  padding-inline: 1.25rem;
-  border-block-end: 1px solid var(--rule);
-  background: var(--paper);
+  padding-inline: clamp(0.875rem, 3vw, 2.5rem);
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* Clear at the top of the page, and glass once something scrolls under it. */
+@supports (animation-timeline: scroll()) {
+  @keyframes header-glass {
+    to {
+      background: color-mix(in srgb, var(--paper) 72%, transparent);
+      backdrop-filter: blur(18px) saturate(1.5);
+    }
+  }
+
+  .site-header {
+    background: transparent;
+    backdrop-filter: blur(0) saturate(1);
+    animation: header-glass linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 5rem;
+  }
 }
 
 .wordmark {
-  color: var(--ink);
-  font-family: 'Fira Sans Condensed', 'Fira Sans', system-ui, sans-serif;
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1;
   text-decoration: none;
 }
 
+.mark-front {
+  fill: light-dark(#3d4bff, #6c78ff);
+}
+
+.mark-back {
+  fill: light-dark(#8b9bff, #aab5ff);
+}
+
+.mark-end {
+  fill: #ff8a5c;
+}
+
 .version {
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--rule);
+  padding: 0.125rem 0.5rem;
   border-radius: 999px;
+  background: light-dark(rgb(23 26 43 / 0.06), rgb(255 255 255 / 0.1));
   color: var(--ink-soft);
   font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
+  font-weight: 500;
   text-decoration: none;
 }
 
 .version:hover {
-  border-color: var(--control-rule);
   color: var(--ink);
 }
 
 .site-nav {
-  margin-inline-start: 0.75rem;
+  margin-inline-start: auto;
 }
 
 .site-links {
@@ -196,46 +268,51 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.375rem 0.625rem;
-  border-radius: 4px;
-  color: var(--ink-soft);
+  height: 2.375rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  color: var(--ink);
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
 }
 
 .site-links a:hover {
-  color: var(--ink);
+  background: light-dark(rgb(23 26 43 / 0.06), rgb(255 255 255 / 0.1));
 }
 
-/* Where you are is said twice: in ink, and with a line of highlighter under it. */
 .site-links a[aria-current] {
-  color: var(--ink);
-  box-shadow: inset 0 -0.3rem 0 var(--marker-soft), inset 0 -2px 0 var(--marker-ink);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .site-tools {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-inline-start: auto;
+  margin-inline-start: 0.5rem;
 }
 
 .icon-button {
   display: inline-grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.375rem;
+  height: 2.375rem;
   padding: 0;
   border: 1px solid var(--rule);
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--sheet);
   color: var(--ink);
   cursor: pointer;
 }
 
 .icon-button:hover {
-  border-color: var(--ink);
+  border-color: var(--control-rule);
+}
+
+.search-button kbd {
+  background: transparent;
+  color: inherit;
 }
 
 .menu-button {
@@ -246,11 +323,11 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  height: 2.25rem;
+  height: 2.375rem;
   min-width: 11rem;
-  padding: 0 0.5rem 0 0.625rem;
-  border: 1px solid var(--control-rule);
-  border-radius: 4px;
+  padding: 0 0.625rem 0 0.875rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
   background: var(--sheet);
   color: var(--ink-soft);
   font: inherit;
@@ -259,7 +336,7 @@ kbd {
 }
 
 .search-button:hover {
-  border-color: var(--ink);
+  border-color: var(--control-rule);
   color: var(--ink);
 }
 
@@ -318,7 +395,7 @@ kbd {
 }
 
 .docs-side {
-  padding: 1.75rem 1rem 2rem 1.25rem;
+  padding: 2rem 1rem 2rem 1.25rem;
   border-inline-end: 1px solid var(--rule);
 }
 
@@ -348,8 +425,8 @@ kbd {
 
 .docs-nav a {
   display: block;
-  padding: 0.3rem 0.75rem;
-  border-radius: 6px;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius);
   color: var(--ink);
   font-size: 0.9375rem;
   line-height: 1.4;
@@ -357,12 +434,13 @@ kbd {
 }
 
 .docs-nav a:hover {
-  background: var(--sheet);
+  background: var(--wash);
 }
 
-/* The page you are on: bold, with the highlighter over it. */
+/* The page you are on */
 .docs-nav a[aria-current='page'] {
-  background: var(--marker-soft);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -394,14 +472,14 @@ kbd {
  * itself, is in site/toc-style.ts: the build's CSS reader does not know that selector yet.
  */
 .toc a.target-current {
-  border-inline-start-color: var(--marker-ink);
+  border-inline-start-color: var(--accent);
   color: var(--ink);
   font-weight: 600;
 }
 
 .docs-main {
   min-width: 0;
-  padding: 2.25rem 2.75rem 4rem;
+  padding: 3rem 3.25rem 5rem;
 }
 
 .docs-main:focus {
@@ -414,7 +492,7 @@ kbd {
 
 .prose,
 .page-foot {
-  max-width: 50rem;
+  max-width: 48rem;
 }
 
 .eyebrow {
@@ -426,19 +504,20 @@ kbd {
 
 .prose h1,
 .plain h1 {
-  margin: 0 0 0.75rem;
-  font-family: 'Fira Sans Condensed', 'Fira Sans', system-ui, sans-serif;
-  font-size: 2.75rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
+  margin: 0 0 1rem;
+  font-size: 3.25rem;
+  font-weight: 640;
+  letter-spacing: -0.042em;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .lead {
-  margin: 0 0 1.5rem;
+  margin: 0 0 2rem;
   color: var(--ink-soft);
   font-size: 1.1875rem;
-  line-height: 1.5;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .section {
@@ -456,11 +535,10 @@ kbd {
 }
 
 .prose h2 {
-  margin: 2.75rem 0 0.75rem;
-  padding-block-start: 1.5rem;
-  border-block-start: 1px solid var(--rule);
-  font-size: 1.5rem;
-  font-weight: 600;
+  margin: 3.5rem 0 0.875rem;
+  font-size: 1.75rem;
+  font-weight: 640;
+  letter-spacing: -0.03em;
   line-height: 1.25;
 }
 
@@ -523,7 +601,7 @@ kbd {
 .search-result code {
   padding: 0.1em 0.3em;
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: 6px;
   background: var(--sheet);
   font-family: var(--mono);
   font-size: 0.875em;
@@ -568,7 +646,7 @@ kbd {
   padding: 0.75rem 1rem;
   border: 1px solid var(--rule);
   border-inline-start: 4px solid var(--accent);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 12px 12px 0;
   background: var(--sheet);
 }
 
@@ -615,7 +693,7 @@ kbd {
   box-sizing: border-box;
   padding: 0.875rem 1rem;
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: 12px;
   background: var(--sheet);
   color: var(--ink);
   text-decoration: none;
@@ -642,7 +720,7 @@ kbd {
 .code {
   margin: 0 0 1.25rem;
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: 16px;
   background: var(--code-bg);
   overflow: hidden;
 }
@@ -655,7 +733,7 @@ kbd {
   min-height: 2.25rem;
   padding: 0 0.375rem 0 0.875rem;
   border-block-end: 1px solid var(--rule);
-  background: var(--paper);
+  background: var(--wash);
   color: var(--ink-soft);
   font-size: 0.8125rem;
 }
@@ -672,12 +750,20 @@ kbd {
   margin-inline-start: auto;
   padding: 0.25rem 0.5rem;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
   font-size: 0.8125rem;
   cursor: pointer;
+}
+
+/* A square around the icon, wider only while it says that copying failed. */
+.copy-icon {
+  justify-content: center;
+  min-width: 1.875rem;
+  height: 1.875rem;
+  padding: 0 0.375rem;
 }
 
 .copy-button:hover {
@@ -766,7 +852,7 @@ pre {
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
   border: 1px solid var(--control-rule);
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--sheet);
   overflow: hidden;
 }
@@ -831,17 +917,17 @@ pre {
 
 .example-stage {
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: 16px;
   background: var(--sheet);
   overflow: hidden;
 }
 
 .example-label {
   flex: none;
-  padding: 0.05rem 0.4rem;
-  border-radius: 2px;
-  background: var(--marker);
-  color: var(--marker-ink);
+  padding: 0.05rem 0.45rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -865,7 +951,7 @@ pre {
   height: 2rem;
   padding: 0 0.625rem;
   border: 1px solid var(--control-rule);
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--sheet);
   color: var(--ink);
   font: inherit;
@@ -883,7 +969,7 @@ pre {
 .example-file {
   margin-block-start: 0.5rem;
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: 16px;
   background: var(--sheet);
 }
 
@@ -989,7 +1075,7 @@ pre {
   gap: 0.125rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: 12px;
   background: var(--sheet);
   color: var(--ink);
   text-decoration: none;
@@ -1050,7 +1136,7 @@ dialog::backdrop {
   margin-block-start: 4.5rem;
   padding: 0;
   border: 1px solid var(--control-rule);
-  border-radius: 10px;
+  border-radius: 16px;
   background: var(--sheet);
   color: var(--ink);
   box-shadow: var(--shadow);
@@ -1107,7 +1193,7 @@ dialog::backdrop {
   gap: 0.375rem;
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--rule);
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
@@ -1139,7 +1225,7 @@ dialog::backdrop {
   flex-direction: column;
   gap: 0.125rem;
   padding: 0.5rem 0.75rem;
-  border-radius: 6px;
+  border-radius: 12px;
   cursor: pointer;
 }
 
@@ -1265,15 +1351,16 @@ dialog::backdrop {
 /* In the menu the three links are a list like the pages under them, and are marked the same way. */
 .drawer-sheet .site-links a {
   display: flex;
+  height: auto;
   padding: 0.3rem 0.75rem;
-  border-radius: 6px;
+  border-radius: 12px;
   color: var(--ink);
   font-weight: 400;
 }
 
 .drawer-sheet .site-links a[aria-current] {
-  background: var(--marker-soft);
-  box-shadow: none;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -1338,8 +1425,12 @@ dialog::backdrop {
     display: inline-grid;
   }
 
+  .site-tools {
+    margin-inline-start: auto;
+  }
+
   .site-header {
-    padding-inline: 0.75rem;
+    padding-inline: 0.875rem;
   }
 
   .docs-main {
@@ -1348,7 +1439,7 @@ dialog::backdrop {
 
   .prose h1,
   .plain h1 {
-    font-size: 2.25rem;
+    font-size: 2.375rem;
   }
 }
 
@@ -1364,8 +1455,6 @@ dialog::backdrop {
     width: 2.25rem;
     padding: 0;
     justify-content: center;
-    border-color: var(--rule);
-    color: var(--ink);
   }
 
   .docs-main {

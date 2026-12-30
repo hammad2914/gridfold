@@ -91,9 +91,9 @@ async function copyText(text: string): Promise<boolean> {
 
 /**
  * Copies the code of the block it sits in. It reads the text from the page, so a page does not have to
- * carry every piece of code a second time for this button alone.
+ * carry every piece of code a second time for this button alone. Only its icon shows, unless copying fails.
  */
-export function CopyButton({ label = 'Copy' }: { label?: string }) {
+export function CopyButton() {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -113,9 +113,11 @@ export function CopyButton({ label = 'Copy' }: { label?: string }) {
   };
 
   return (
-    <button type="button" className="copy-button" onClick={copy}>
+    <button type="button" className="copy-button copy-icon" title="Copy" onClick={copy}>
       {state === 'copied' ? <CheckIcon /> : <CopyIcon />}
-      <span aria-live="polite">{state === 'copied' ? 'Copied' : state === 'failed' ? 'Could not copy' : label}</span>
+      <span aria-live="polite" className={state === 'failed' ? undefined : 'visually-hidden'}>
+        {state === 'copied' ? 'Copied' : state === 'failed' ? 'Could not copy' : 'Copy'}
+      </span>
     </button>
   );
 }

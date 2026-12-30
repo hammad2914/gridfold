@@ -24,6 +24,15 @@ function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
   );
 }
 
+/** The mark of GridFold: a sheet with three folds. */
+export const Mark = () => (
+  <svg className="mark" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+    <path className="mark-front" d="M1 5.5 7.67 2v14.5L1 20z" />
+    <path className="mark-back" d="M7.67 2l6.66 3.5V20l-6.66-3.5z" />
+    <path className="mark-end" d="M14.33 5.5 21 2v14.5L14.33 20z" />
+  </svg>
+);
+
 export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.25" />

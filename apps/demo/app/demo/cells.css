@@ -1,0 +1,109 @@
+/* Cells that the demo and the front page draw themselves. */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.status::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-dot, var(--ink-soft));
+}
+
+.status-new {
+  --status-dot: var(--accent);
+}
+
+.status-leave {
+  --status-dot: var(--warn);
+}
+
+.status-active {
+  --status-dot: var(--good);
+}
+
+.status-leaving {
+  --status-dot: var(--bad);
+}
+
+.status-left {
+  color: var(--ink-soft);
+}
+
+/* Each department has a tint, and ink of the same colour. */
+.tag {
+  --tint: light-dark(#e2e6ff, #262d63);
+  --tint-ink: light-dark(#3340d6, #b6beff);
+  display: inline-block;
+  padding: 0.1em 0.7em;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-size: 0.9em;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.tag-engineering {
+  --tint: light-dark(#e8e3ff, #332a63);
+  --tint-ink: light-dark(#5a3fd0, #c6b8ff);
+}
+
+.tag-design {
+  --tint: light-dark(#ffe3d3, #4d2b1b);
+  --tint-ink: light-dark(#a8420f, #ffb896);
+}
+
+.tag-finance {
+  --tint: light-dark(#dff0ff, #17395a);
+  --tint-ink: light-dark(#125a96, #9bd0ff);
+}
+
+.tag-sales {
+  --tint: light-dark(#dcf7e8, #17402d);
+  --tint-ink: light-dark(#0f6d3f, #8fe3b6);
+}
+
+.tag-people {
+  --tint: light-dark(#ffe0ef, #4d2039);
+  --tint-ink: light-dark(#a3266a, #ffacd2);
+}
+
+.tag-customer-support {
+  --tint: light-dark(#fff0cd, #44340f);
+  --tint-ink: light-dark(#7d5200, #f5cd77);
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  width: 100%;
+}
+
+.progress-track {
+  flex: 1 1 auto;
+  min-width: 2em;
+  height: 0.45em;
+  border-radius: 1em;
+  background: light-dark(#e9ecf8, #2a3050);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 1em;
+  background: linear-gradient(90deg, light-dark(#3d4bff, #7f8bff), light-dark(#8b7bff, #b3a6ff));
+}
+
+.progress-figure {
+  flex: none;
+  width: 2.9em;
+  text-align: right;
+}

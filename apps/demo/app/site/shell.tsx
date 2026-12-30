@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { NavLink, ThemeToggle } from './controls';
 import { loadDoc } from './docs';
 import { Drawer } from './drawer';
-import { ArrowLeftIcon, ArrowRightIcon, ExternalIcon } from './icons';
-import { GRID_VERSION, HOME_SLUG, NAV, REPO_URL, groupOf, hrefFor, neighbours } from './nav';
+import { ArrowLeftIcon, ArrowRightIcon, ExternalIcon, Mark } from './icons';
+import { FIRST_SLUG, GRID_VERSION, NAV, REPO_URL, groupOf, hrefFor, neighbours } from './nav';
 import { Page } from './render';
 import { Search } from './search';
 import { Toc } from './toc';
@@ -34,12 +34,14 @@ function SiteLinks() {
   return (
     <ul className="site-links">
       <li>
-        <NavLink href="/" section="/docs">
+        <NavLink href={hrefFor(FIRST_SLUG)} section="/docs">
           Docs
         </NavLink>
       </li>
       <li>
-        <NavLink href="/demo/">Demo</NavLink>
+        <NavLink href="/demo/" section="/demo">
+          Demo
+        </NavLink>
       </li>
       <li>
         <a href={REPO_URL}>
@@ -58,6 +60,7 @@ export function SiteHeader() {
         <DocsNav />
       </Drawer>
       <Link href="/" className="wordmark">
+        <Mark />
         GridFold
       </Link>
       {GRID_VERSION ? (
@@ -127,10 +130,7 @@ export function DocPage({ slug }: { slug: string }) {
 
 export function docMetadata(slug: string): Metadata {
   const doc = loadDoc(slug);
-  // The first page shares its folder with the layout, where the layout's pattern for titles does not
-  // reach, so its title is written out in full.
-  const title = slug === HOME_SLUG ? { absolute: `${doc.title} · GridFold` } : doc.title;
-  return { title, description: doc.description };
+  return { title: doc.title, description: doc.description };
 }
 
 export function PlainPage({ title, children }: { title: string; children: ReactNode }) {

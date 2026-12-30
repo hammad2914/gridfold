@@ -15,7 +15,7 @@ import {
   type Inline,
   type NoteKind,
 } from './markdown';
-import { BASE_PATH, HOME_SLUG, NAV, SLUGS, hrefFor } from './nav';
+import { BASE_PATH, NAV, SLUGS, hrefFor } from './nav';
 import {
   mergeMembers,
   parseInterfaces,
@@ -504,5 +504,3 @@ export function llmsIndex(): string {
 export function llmsFull(): string {
   return loadAllDocs().map(docMarkdown).join('\n\n---\n\n');
 }
-
-export { HOME_SLUG };

@@ -16,7 +16,7 @@ import {
   type DocBlock,
 } from '../app/site/docs';
 import type { Inline } from '../app/site/markdown';
-import { hrefFor, HOME_SLUG, SLUGS } from '../app/site/nav';
+import { hrefFor, SLUGS } from '../app/site/nav';
 import { UNRELEASED } from '../app/site/unreleased';
 
 /*
@@ -306,10 +306,9 @@ describe('the search and the plain-text copies', () => {
     }
   });
 
-  it('llms.txt lists every page, with the first page at the root', () => {
+  it('llms.txt lists every page', () => {
     const index = llmsIndex();
     for (const doc of docs) expect(index).toContain(`[${doc.title}](${hrefFor(doc.slug)})`);
-    expect(hrefFor(HOME_SLUG)).toBe('/');
   });
 
   it('the plain-text copy of a page has its code and its reference, and no part left to fill in', () => {

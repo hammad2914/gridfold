@@ -2,18 +2,16 @@
 
 import {
   DataGrid,
-  type CellRendererProps,
   type ColDef,
   type ColGroupDef,
   type DetailRendererProps,
   type GridApi,
   type GridDensity,
-  type GridTheme,
   type RowNode,
 } from '@gridfold/react';
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { setScheme, useDocsTheme } from '../site/scheme';
+import { useDocsTheme } from '../site/scheme';
+import { DepartmentCell, ProgressCell, StatusCell } from './cells';
 import {
   formatDay,
   formatPercent,
@@ -26,39 +24,13 @@ import {
   type Level,
   type Person,
   type Project,
-  type Status,
 } from './data';
+import { Options } from './options';
+import { Stage } from './stage';
 
 /* ------------------------------------------------------------------ */
 /* Cells drawn by the demo                                             */
 /* ------------------------------------------------------------------ */
-
-const STATUS_CLASS: Record<Status, string> = {
-  Active: 'status-active',
-  'New starter': 'status-new',
-  'On leave': 'status-leave',
-  Leaving: 'status-leaving',
-  Left: 'status-left',
-};
-
-function StatusCell({ value }: CellRendererProps<Person, Status>) {
-  return <span className={`status ${STATUS_CLASS[value] ?? ''}`}>{value}</span>;
-}
-
-function ProgressCell({ value }: CellRendererProps<Person, number>) {
-  const percent = typeof value === 'number' ? value : 0;
-  return (
-    <span className="progress">
-      <span className="progress-track" aria-hidden="true">
-        <span
-          className={percent === 100 ? 'progress-fill progress-full' : 'progress-fill'}
-          style={{ width: `${percent}%` }}
-        />
-      </span>
-      <span className="progress-figure">{percent}%</span>
-    </span>
-  );
-}
 
 const PROJECT_COLUMNS: ColDef<Project>[] = [
   { field: 'project', headerName: 'Project', flex: 1, minWidth: 150 },
@@ -97,7 +69,7 @@ const COLUMNS: (ColDef<Person> | ColGroupDef<Person>)[] = [
   {
     headerName: 'Job',
     children: [
-      { field: 'department', headerName: 'Department', width: 170, filter: 'set' },
+      { field: 'department', headerName: 'Department', width: 170, filter: 'set', cellRenderer: DepartmentCell },
       { field: 'jobTitle', headerName: 'Job title', width: 180 },
       {
         field: 'level',
@@ -217,11 +189,6 @@ const GROUP_CHOICES: { value: string; label: string }[] = [
 ];
 
 const ROW_CHOICES = [1_000, 10_000, 100_000, 1_000_000];
-const THEMES: { value: GridTheme; label: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'auto', label: 'System' },
-];
 const DENSITIES: { value: GridDensity; label: string }[] = [
   { value: 'compact', label: 'Compact' },
   { value: 'standard', label: 'Standard' },
@@ -266,15 +233,13 @@ function Segmented<T extends string>({
   );
 }
 
-export function Demo() {
+export function People() {
   const api = useRef<GridApi<Person>>(null);
   const [rowCount, setRowCount] = useState(100_000);
   const [search, setSearch] = useState('');
   const [quickFilter, setQuickFilter] = useState('');
   const [groupBy, setGroupBy] = useState('');
-  // Light or dark is one choice for the whole site, kept by the switch in the header too.
   const theme = useDocsTheme();
-  const setTheme = (value: GridTheme) => setScheme(value === 'auto' ? null : value);
   const [density, setDensity] = useState<GridDensity>('standard');
   const [paged, setPaged] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -294,74 +259,16 @@ export function Demo() {
     : [...GROUP_CHOICES, { value: groupBy, label: 'Your own choice' }];
 
   return (
-    <div className="demo">
-      <aside className="rail">
-        <header className="intro">
-          <h1>GridFold</h1>
-          <p>
-            An open-source data grid for React and Next.js. The {formatWhole(rowCount)} people in this grid are sorted,
-            filtered and grouped in your browser. The <Link href="/">documentation</Link> shows how to put it in your
-            own app.
-          </p>
-        </header>
-
-        <section aria-labelledby="try-heading">
-          <h2 id="try-heading">Things to try</h2>
-          <ul className="tries">
-            <li>
-              Drag across some cells. Their count, sum and average appear under the grid, and <kbd>Ctrl</kbd>{' '}
-              <kbd>C</kbd> copies them.
-            </li>
-            <li>
-              Type on a Salary or Bonus cell to change it. Total pay follows, and <kbd>Ctrl</kbd> <kbd>Z</kbd> takes it
-              back.
-            </li>
-            <li>Click a Salary and drag the small square in its corner down, to copy it into the cells below.</li>
-            <li>
-              Type 1 and 2 into two Bonus cells, one under the other, select both and drag the square down: it counts on.
-            </li>
-            <li>Right-click a cell to copy, paste or download.</li>
-            <li>Open a person with the arrow beside their name to see their projects.</li>
-            <li>
-              Filter under any header. Under Salary, try <kbd>&gt;90000</kbd> or <kbd>50000..60000</kbd>.
-            </li>
-            <li>
-              Group rows by Department, above the grid. Each group shows how many people it has, their average salary
-              and their total pay.
-            </li>
-            <li>
-              Point at a header for its menu: pin, hide, move, autosize or group by that column. Drag a header to move
-              it, or its right edge to resize it.
-            </li>
-            <li>
-              Click a header to sort. Hold <kbd>Shift</kbd> and click another to sort by both.
-            </li>
-          </ul>
-        </section>
-
-        <section aria-labelledby="look-heading" className="look">
-          <h2 id="look-heading">Appearance</h2>
-          <Segmented legend="Theme" name="theme" value={theme} choices={THEMES} onChange={setTheme} />
-          <Segmented legend="Row height" name="density" value={density} choices={DENSITIES} onChange={setDensity} />
-          <label className="check">
-            <input type="checkbox" checked={paged} onChange={(e) => setPaged(e.target.checked)} />
-            <span>Split the rows into pages</span>
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
-            <span>Keep the first two people in place</span>
-          </label>
-        </section>
-
-        <p className="colophon">
-          Free to use under the MIT licence, with the{' '}
-          <a href="https://github.com/hammad2914/gridfold">source on GitHub</a>. Every person and project here is
-          made up.
-        </p>
-      </aside>
-
-      <main id="content" className="work" tabIndex={-1}>
-        <div className="toolbar">
+    <Stage
+      title="People"
+      text={
+        <>
+          {formatWhole(rowCount)} made-up people, with everything switched on. Drag across salaries to add them up, type
+          to change one, or right-click for more.
+        </>
+      }
+      controls={
+        <>
           <label className="field field-grow">
             <span>Search every column</span>
             <input
@@ -394,40 +301,49 @@ export function Demo() {
               ))}
             </select>
           </label>
+          <Options>
+            <Segmented legend="Row height" name="density" value={density} choices={DENSITIES} onChange={setDensity} />
+            <label className="check">
+              <input type="checkbox" checked={paged} onChange={(e) => setPaged(e.target.checked)} />
+              <span>Split the rows into pages</span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
+              <span>Keep the first two people in place</span>
+            </label>
+          </Options>
           <button type="button" className="action" onClick={() => api.current?.exportDataAsCsv({ fileName: 'people.csv' })}>
             Download CSV
           </button>
-        </div>
-
-        <div className="sheet">
-          <DataGrid<Person>
-            ref={api}
-            aria-label="People"
-            columnDefs={COLUMNS}
-            defaultColDef={DEFAULTS}
-            autoGroupColumnDef={GROUP_COLUMN}
-            rowData={rowData}
-            getRowId={(params) => params.data.id}
-            theme={theme}
-            density={density}
-            quickFilterText={quickFilter}
-            rowSelection={SELECTION}
-            cellSelection
-            fillHandle
-            contextMenu
-            totalRow
-            pinnedTopRows={pinnedPeople}
-            showGroupBar
-            statusBar
-            masterDetail
-            detailRenderer={Projects}
-            getRowHeight={detailHeight}
-            pagination={paged}
-            pageSize={100}
-            onColumnRowGroupChanged={(event) => setGroupBy(event.rowGroupColumns.join(','))}
-          />
-        </div>
-      </main>
-    </div>
+        </>
+      }
+    >
+      <DataGrid<Person>
+        ref={api}
+        aria-label="People"
+        columnDefs={COLUMNS}
+        defaultColDef={DEFAULTS}
+        autoGroupColumnDef={GROUP_COLUMN}
+        rowData={rowData}
+        getRowId={(params) => params.data.id}
+        theme={theme}
+        density={density}
+        quickFilterText={quickFilter}
+        rowSelection={SELECTION}
+        cellSelection
+        fillHandle
+        contextMenu
+        totalRow
+        pinnedTopRows={pinnedPeople}
+        showGroupBar
+        statusBar
+        masterDetail
+        detailRenderer={Projects}
+        getRowHeight={detailHeight}
+        pagination={paged}
+        pageSize={100}
+        onColumnRowGroupChanged={(event) => setGroupBy(event.rowGroupColumns.join(','))}
+      />
+    </Stage>
   );
 }

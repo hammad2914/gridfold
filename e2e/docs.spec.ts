@@ -13,12 +13,17 @@ function watchForErrors(page: Page): string[] {
   return errors;
 }
 
+/** The page the documentation opens on. */
+const FIRST = '/docs/getting-started/';
+
 const scheme = (page: Page) => page.locator('meta[name="color-scheme"]').first();
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Documentation' });
 
 test('every page of the documentation opens, with its own title and no errors', async ({ page }) => {
+  // Seventeen pages in one go. In WebKit the recording kept for failures takes most of the time.
+  test.slow();
   const errors = watchForErrors(page);
-  await page.goto('/');
+  await page.goto(FIRST);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
 
   const pages = await sidebar(page)
@@ -39,7 +44,7 @@ test('every page of the documentation opens, with its own title and no errors', 
 });
 
 test('moving between pages does not load the site again', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(FIRST);
   await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
   await sidebar(page).getByRole('link', { name: 'Columns' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Columns');
@@ -51,7 +56,7 @@ test('moving between pages does not load the site again', async ({ page }) => {
 });
 
 test('the first example is a working grid', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(FIRST);
   const example = page.getByRole('group', { name: 'Live example: Filters, editing and a status bar' });
   const grid = example.getByRole('grid');
   const firstName = () => grid.locator('[data-row-index="0"] [data-col-id="name"]');
@@ -72,7 +77,7 @@ test('the first example is a working grid', async ({ page }) => {
 });
 
 test('an example shows the code it runs', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(FIRST);
   const code = page.locator('details.example-code').first();
   await expect(code.locator('pre').first()).toBeHidden();
   await code.locator('> summary').click();
@@ -91,7 +96,7 @@ test('the install command can be switched and copied', async ({ page }) => {
       value: { writeText: async (text: string) => void written.push(text) },
     });
   });
-  await page.goto('/');
+  await page.goto(FIRST);
   const install = page.locator('figure.install');
   await expect(install.locator('pre')).toHaveText('npm install @gridfold/react');
 
@@ -104,7 +109,7 @@ test('the install command can be switched and copied', async ({ page }) => {
 });
 
 test('search finds an option and goes to it', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(FIRST);
   await page.getByRole('button', { name: 'Search' }).click();
   const box = page.getByRole('combobox', { name: 'Search the documentation' });
   await expect(box).toBeFocused();
@@ -142,7 +147,7 @@ test('search opens from the keyboard, moves with the arrows and closes with Esca
 });
 
 test('typing a slash in a grid does not open the search', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(FIRST);
   const grid = page.getByRole('group', { name: /^Live example: Filters/ }).getByRole('grid');
   await grid.locator('[data-row-index="0"] [data-col-id="name"]').click();
   await page.keyboard.press('/');
@@ -151,7 +156,7 @@ test('typing a slash in a grid does not open the search', async ({ page }) => {
 
 test('the switch between light and dark is kept, and goes back to following the system', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/');
+  await page.goto(FIRST);
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const light = await background();
   await expect(scheme(page)).toHaveAttribute('content', 'light dark');
@@ -213,7 +218,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 800 } });
 
   test('the pages are in a menu that opens and closes', async ({ page }) => {
-    await page.goto('/');
+    await page.goto(FIRST);
     await expect(sidebar(page)).toBeHidden();
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
@@ -236,7 +241,7 @@ test.describe('on a phone', () => {
   });
 
   test('nothing is wider than the screen, and tables scroll inside themselves', async ({ page }) => {
-    for (const path of ['/', '/docs/keyboard/', '/docs/grid-api/', '/docs/theming/']) {
+    for (const path of ['/', FIRST, '/docs/keyboard/', '/docs/grid-api/', '/docs/theming/']) {
       await page.goto(path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), path).toBe(true);
     }
@@ -251,6 +256,39 @@ test('the demo has moved to its own page and still works', async ({ page }) => {
   await expect(page.getByRole('grid', { name: 'People' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Demo' })).toHaveAttribute('aria-current', 'page');
   expect(errors).toEqual([]);
+});
+
+test('the front page shows the grid, and its buttons change what is in it', async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The data grid that unfolds a million rows');
+  const grid = page.getByRole('grid', { name: 'People' });
+  const views = page.getByRole('group', { name: 'Show in the grid' });
+  const first = (column: string) => grid.locator(`[data-row-index="0"] [data-col-id="${column}"]`);
+  const salary = grid.getByRole('columnheader').filter({ hasText: 'Salary' });
+
+  // The buttons are in the page before its scripts have run, so the first click may come too early.
+  await expect(async () => {
+    await views.getByRole('button', { name: 'Best paid first' }).click();
+    await expect(salary).toHaveAttribute('aria-sort', 'descending', { timeout: 500 });
+  }).toPass();
+
+  await views.getByRole('button', { name: 'Designers only' }).click();
+  await expect(first('department')).toHaveText('Design');
+  await expect(salary).toHaveAttribute('aria-sort', 'none');
+
+  await views.getByRole('button', { name: 'By department' }).click();
+  await expect(grid.locator('[data-row-index="0"]')).toHaveAttribute('aria-expanded', 'true');
+
+  await views.getByRole('button', { name: 'Add up some cells' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Sum' })).toBeVisible();
+
+  await page.getByRole('radio', { name: '100,000', exact: true }).check({ force: true });
+  await expect(page.getByRole('status').filter({ hasText: '100,000' })).toBeVisible();
+  expect(errors).toEqual([]);
+
+  await page.getByRole('link', { name: 'Get started' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
 });
 
 test('the files for programs that read the documentation are there', async ({ request }) => {

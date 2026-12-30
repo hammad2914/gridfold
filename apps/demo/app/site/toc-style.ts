@@ -6,6 +6,6 @@
  * look in globals.css. Keep the two the same.
  */
 export const TOC_STYLE = [
-  '.toc a:target-current{border-inline-start-color:var(--marker-ink);color:var(--ink);font-weight:600}',
+  '.toc a:target-current{border-inline-start-color:var(--accent);color:var(--ink);font-weight:600}',
   '@media (forced-colors:active){.toc a:target-current{border-inline-start-color:Highlight;text-decoration:underline}}',
 ].join('');

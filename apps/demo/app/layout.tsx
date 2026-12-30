@@ -4,10 +4,7 @@ import { SCHEME_SCRIPT } from './site/scheme-script';
 import { SiteHeader } from './site/shell';
 import { TOC_STYLE } from './site/toc-style';
 
-import '@fontsource/fira-sans/400.css';
-import '@fontsource/fira-sans/500.css';
-import '@fontsource/fira-sans/600.css';
-import '@fontsource/fira-sans-condensed/600.css';
+import '@fontsource-variable/onest/index.css';
 import '@gridfold/react/styles.css';
 import './globals.css';
 
@@ -28,7 +25,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </noscript>
         <style dangerouslySetInnerHTML={{ __html: TOC_STYLE }} />
       </head>
-      <body>
+      {/* Browser extensions add attributes of their own here, which React would report as a mistake. */}
+      <body suppressHydrationWarning>
         <a className="skip-link" href="#content">
           Skip to the content
         </a>
