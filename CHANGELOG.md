@@ -5,6 +5,8 @@ same version. Before 1.0, a minor version (0.x) may change the API.
 
 ## Unreleased
 
+- Rows no longer run out at the tallest element a browser can draw, at several hundred thousand rows. The
+  demo has a choice of 1,000,000.
 - Documentation: the website is now a documentation site, with a guide for each feature, live examples
   that show the code they run, a reference of every option, method and type, and search. The demo moved
   to `/demo/`.

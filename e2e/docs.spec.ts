@@ -57,8 +57,12 @@ test('the first example is a working grid', async ({ page }) => {
   const firstName = () => grid.locator('[data-row-index="0"] [data-col-id="name"]');
   await expect(firstName()).toHaveText('Ada Okafor');
 
-  await grid.getByRole('button', { name: 'Salary', exact: true }).click();
-  await expect(grid.getByRole('columnheader').filter({ hasText: 'Salary' })).toHaveAttribute('aria-sort', 'ascending');
+  // The rows are in the page before its scripts have run, so the first click may come too early.
+  await expect(async () => {
+    await grid.getByRole('button', { name: 'Salary', exact: true }).click();
+    const header = grid.getByRole('columnheader').filter({ hasText: 'Salary' });
+    await expect(header).toHaveAttribute('aria-sort', 'ascending', { timeout: 500 });
+  }).toPass();
   await expect(firstName()).not.toHaveText('Ada Okafor');
 
   // Reset starts the example again.

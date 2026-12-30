@@ -547,6 +547,10 @@ export function PinnedRows({
 interface BodyProps {
   store: GridStore;
   range: RenderRange;
+  /** Height of the body. Less than that of the rows when they are taller than a browser can show. */
+  height: number;
+  /** How far up the rows are drawn from where they would be in a body of full height. */
+  shift: number;
   viewportRef: RefObject<HTMLDivElement | null>;
   viewportWidth: number;
   /** Height of the header and the pinned rows under it, which cover the top of the view. */
@@ -630,6 +634,15 @@ export function Body(props: BodyProps): ReactElement {
   if (focus) keep(focus.rowIndex);
   const editingIndex = editing ? store.getRowIndex(editing.rowId) : -1;
   if (editing) keep(editingIndex);
+
+  /** A row kept outside the range must not stretch the body, so one that would is put above it. */
+  const topOf = (index: number): number => {
+    if (props.height === layout.totalHeight) return layout.top(index);
+    const top = layout.top(index) - props.shift;
+    if (index >= range.rowStart && index <= range.rowEnd) return top;
+    const height = layout.height(index);
+    return top < -height || top + height > props.height ? -height : top;
+  };
 
   /* ---------------- pointer handling, delegated from the cells ---------------- */
 
@@ -872,7 +885,7 @@ export function Body(props: BodyProps): ReactElement {
       ref={bodyRef}
       className={cx('gf-body', fillTo && 'gf-body-filling')}
       role="rowgroup"
-      style={{ height: layout.totalHeight }}
+      style={{ height: props.height }}
       onMouseDown={onMouseDown}
       onMouseOver={onMouseOver}
       onClick={onClick}
@@ -898,7 +911,7 @@ export function Body(props: BodyProps): ReactElement {
             node={node}
             rowIndex={index}
             ariaRowIndex={props.rowsAbove + index + 1}
-            top={layout.top(index)}
+            top={topOf(index)}
             height={layout.height(index)}
             displayed={displayed}
             resolved={resolved}

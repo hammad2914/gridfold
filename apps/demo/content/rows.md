@@ -4,7 +4,7 @@ description: Give the grid its rows, keep them up to date, and control their hei
 ---
 
 The grid shows the array you pass as `rowData`: one object for each row. It draws only the rows and
-columns in view, so the array can be long. The [demo](/demo/) runs 100,000 rows.
+columns in view, so the array can be long. The [demo](/demo/) runs up to 1,000,000 rows.
 
 ## Row ids {#ids}
 
@@ -162,11 +162,12 @@ with formatted text. [`CsvExportParams`](/docs/types/#CsvExportParams) changes e
 ## How many rows
 
 Sorting, filtering and grouping happen in the browser, on all the rows. That is quick for tens of
-thousands of rows and works for a few hundred thousand.
+thousands of rows, and each step takes longer as the rows grow: with a million, expect a sort to take
+about a second, and a search or grouping several. Scrolling stays as quick as with a few.
 
-Two limits to know:
+Browsers cap how tall an element can be. From about 140,000 rows at the default row height, the grid
+stays under that cap by itself: the wheel, the keys and touch go through the rows as always, and dragging
+the scrollbar covers more rows for each pixel.
 
-- Every row must be in the browser's memory. A server-side row model, for data that does not fit, is
-  not built yet.
-- Browsers cap how tall an element can be. At the default row height that is several hundred thousand
-  rows. Pagination removes the limit.
+Every row must be in the browser's memory. A server-side row model, for data that does not fit, is not
+built yet.

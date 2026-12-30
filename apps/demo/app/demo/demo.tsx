@@ -216,7 +216,7 @@ const GROUP_CHOICES: { value: string; label: string }[] = [
   { value: 'country,city', label: 'Country, then city' },
 ];
 
-const ROW_CHOICES = [1_000, 10_000, 100_000];
+const ROW_CHOICES = [1_000, 10_000, 100_000, 1_000_000];
 const THEMES: { value: GridTheme; label: string }[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },

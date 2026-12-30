@@ -1,12 +1,15 @@
 import {
   formatText,
   GridStore,
+  maxScrollHeight,
   rangeBounds,
+  ScrollMap,
   type DisplayedColumns,
   type GridApi,
   type GridOptions,
   type NavigationKey,
   type RowLayout,
+  type ScrollPosition,
 } from '@gridfold/core';
 import {
   forwardRef,
@@ -23,9 +26,12 @@ import {
   type ForwardedRef,
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactElement,
   type Ref,
+  type TouchEvent as ReactTouchEvent,
   type UIEvent,
+  type WheelEvent as ReactWheelEvent,
 } from 'react';
 import { Body, PinnedRows, type RenderRange } from './Body';
 import { CellMenu } from './CellMenu';
@@ -53,7 +59,7 @@ const DENSITY: Record<GridDensity, { row: number; header: number }> = {
 };
 
 /** Assumed until the grid has been measured, which also covers rendering on the server. */
-const UNMEASURED = { width: 1280, height: 640 };
+const UNMEASURED = { width: 1280, height: 640, pixelRatio: 1 };
 /** Rows drawn beyond each edge of the view, so a scroll shows rows at once. */
 const OVERSCAN_ROWS = 6;
 /** Width drawn beyond each side of the view, in pixels. */
@@ -80,13 +86,16 @@ interface ViewState {
   autoHeight: boolean;
   hasColSpan: boolean;
   range: RenderRange;
+  scrollMap: ScrollMap;
+  /** Tallest the body may be in this browser. */
+  maxHeight: number;
 }
 
 /** The rows and centre columns to draw for a scroll position. */
 function computeRange(
   top: number,
   left: number,
-  view: Omit<ViewState, 'range' | 'rowHeight'>
+  view: Omit<ViewState, 'range' | 'rowHeight' | 'scrollMap' | 'maxHeight'>
 ): RenderRange {
   const { layout, displayed, size } = view;
   let rowStart = 0;
@@ -166,7 +175,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
 
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number; pixelRatio: number } | null>(null);
   const [, setScrollTick] = useState(0);
   const [popover, setPopover] = useState<PopoverRequest | null>(null);
 
@@ -178,14 +187,23 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
     const measure = () => {
       const width = el.clientWidth;
       const height = el.clientHeight;
-      setSize((current) => (current && current.width === width && current.height === height ? current : { width, height }));
+      const pixelRatio = window.devicePixelRatio || 1;
+      setSize((current) =>
+        current && current.width === width && current.height === height && current.pixelRatio === pixelRatio
+          ? current
+          : { width, height, pixelRatio }
+      );
       store.setViewportWidth(width);
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    // Zooming the page changes the pixel ratio, and not always the size of the grid.
+    window.addEventListener('resize', measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   }, [store]);
 
   /* ---------------- what to draw ---------------- */
@@ -219,19 +237,133 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
 
   const viewSize = size ?? UNMEASURED;
   const view = { size: viewSize, layout, displayed, fixedHeight, autoHeight, hasColSpan };
+  const bodyHeight = Math.max(0, viewSize.height - fixedHeight);
+  const maxHeight = autoHeight ? Infinity : maxScrollHeight(viewSize.pixelRatio);
+  const scrollMap = useMemo(
+    () =>
+      new ScrollMap(layout.totalHeight, bodyHeight, {
+        limit: maxHeight,
+        trackHeight: viewSize.height,
+        devicePixelRatio: viewSize.pixelRatio,
+      }),
+    [layout.totalHeight, bodyHeight, maxHeight, viewSize.height, viewSize.pixelRatio]
+  );
+  const held = useRef<ScrollPosition & { map: ScrollMap }>(null as unknown as ScrollPosition & { map: ScrollMap });
+  if (!held.current) held.current = { map: scrollMap, scrollTop: 0, shift: 0 };
+  /** Where the next render has to scroll to: an offset into the rows, or the same rows ('settle'). */
+  const goal = useRef<number | 'settle' | null>(null);
+  /** What is known of the scrolling under way: the scrollbar held, a finger down, and wheel movement to come. */
+  const scrolling = useRef({ bar: false, touch: false, expected: 0 });
+  const positionAt = (top: number): ScrollPosition => {
+    const { map } = held.current;
+    const { bar, expected } = scrolling.current;
+    return map.moved(held.current, top, bar ? map.heldLeap : map.leap + expected);
+  };
+  /** Keeps a position that `positionAt(top)` led to, and counts the movement to `top` as done. */
+  const hold = (map: ScrollMap, { scrollTop, shift }: ScrollPosition, top: number) => {
+    const { current } = scrolling;
+    current.expected = Math.max(0, current.expected - Math.abs(top - held.current.scrollTop));
+    held.current = { map, scrollTop, shift };
+  };
+
   // The scroll position is read from the element itself, so the range can never lag behind it.
   const scroller = viewportRef.current;
-  const range = computeRange(scroller ? scroller.scrollTop : 0, scroller ? scroller.scrollLeft : 0, view);
+  const scrollTop = scroller ? scroller.scrollTop : 0;
+  // An element that is not displayed says it is at 0, and goes back to its place when it is shown.
+  const hidden = scroller !== null && scroller.clientHeight === 0;
+  const aim = hidden ? null : goal.current;
+  let position: ScrollPosition = hidden ? held.current : positionAt(scrollTop);
+  if (hidden) {
+    // Nothing to work out: the position stays the one held.
+  } else if (typeof aim === 'number') position = scrollMap.place(aim);
+  else if (aim === 'settle' || (scrollMap !== held.current.map && (scrollMap.scaled || held.current.map.scaled))) {
+    position = scrollMap.place(position.scrollTop + position.shift);
+  }
+  const range = computeRange(position.scrollTop + position.shift, scroller ? scroller.scrollLeft : 0, view);
   const latest = useRef<ViewState>(null as unknown as ViewState);
-  latest.current = { ...view, rowHeight: options.rowHeight!, range };
+  latest.current = { ...view, rowHeight: options.rowHeight!, range, scrollMap, maxHeight };
+
+  // The rows and the scroll position change in one step, before the browser paints either.
+  useIsomorphicLayoutEffect(() => {
+    const el = viewportRef.current;
+    if (hidden) return;
+    hold(scrollMap, position, scrollTop);
+    // A newer goal, set since this was drawn, is for the next render.
+    if (goal.current === aim) goal.current = null;
+    if (!el || Math.abs(position.scrollTop - scrollTop) < 0.5) return;
+    el.scrollTop = position.scrollTop;
+    held.current.scrollTop = el.scrollTop;
+  });
+
+  const tracking = useRef({ positionAt, hold });
+  tracking.current = { positionAt, hold };
+
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
+
+  /** Once scrolling rests, puts the scrollbar where the rows in view belong on it. */
+  const settleSoon = (waited = 0) => {
+    clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => {
+      const { bar, touch, expected } = scrolling.current;
+      // Not under the user's hand, and not under an open menu, which closes when the grid scrolls. Nor
+      // while a browser that glides after the wheel or a finger has some way to go, as moving the
+      // scrollbar would end that. It may never go all the way, so that wait has a limit.
+      if (bar || touch || openPopover.current || (expected > 1 && waited < 1_000)) {
+        settleSoon(waited + 150);
+        return;
+      }
+      scrolling.current.expected = 0;
+      const { map, scrollTop: from, shift } = held.current;
+      if (Math.abs(map.place(from + shift).scrollTop - from) < 2) return;
+      goal.current ??= 'settle';
+      setScrollTick((n) => n + 1);
+    }, 150);
+  };
+
+  /** A press on the viewport itself, and not on anything in it, is one on its scrollbar. */
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!scrollMap.scaled || event.target !== event.currentTarget) return;
+    scrolling.current.bar = true;
+    const release = (e: PointerEvent) => {
+      // Browsers do not all report letting go of a scrollbar, but the pointer then moves with no button down.
+      if (e.type === 'pointermove' && e.buttons !== 0) return;
+      scrolling.current.bar = false;
+      for (const type of ['pointerup', 'pointercancel', 'pointermove'] as const) window.removeEventListener(type, release, true);
+    };
+    for (const type of ['pointerup', 'pointercancel', 'pointermove'] as const) window.addEventListener(type, release, true);
+  };
+
+  // A busy page hears of a lot of scrolling at once. What the wheel or a finger did is never a leap.
+  const onWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
+    if (!scrollMap.scaled || event.ctrlKey) return;
+    const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? viewSize.height : 1;
+    scrolling.current.bar = false;
+    scrolling.current.expected += Math.abs(event.deltaY) * unit;
+    settleSoon();
+  };
+  const onTouchMove = () => {
+    if (scrollMap.scaled) scrolling.current = { bar: false, touch: true, expected: Infinity };
+  };
+  const onTouchEnd = (event: ReactTouchEvent<HTMLDivElement>) => {
+    if (event.touches.length > 0 || !scrolling.current.touch) return;
+    scrolling.current.touch = false;
+    settleSoon();
+  };
 
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
     const el = event.currentTarget;
-    if (event.target !== el) return;
+    if (event.target !== el || el.clientHeight === 0) return;
     rootRef.current?.toggleAttribute('data-gf-scrolled', el.scrollLeft > 0);
-    const next = computeRange(el.scrollTop, el.scrollLeft, latest.current);
+    const { map, shift } = held.current;
+    const moved = positionAt(el.scrollTop);
+    // Out of room in the element: the next render moves it.
+    const stuck = moved.scrollTop !== el.scrollTop;
+    if (!stuck) hold(map, moved, el.scrollTop);
+    if (map.scaled) settleSoon();
+    const next = computeRange(moved.scrollTop + moved.shift, el.scrollLeft, latest.current);
     // Most scroll events stay inside the rows already drawn; only a new range draws again.
-    if (!sameRange(next, latest.current.range)) setScrollTick((n) => n + 1);
+    if (stuck || moved.shift !== shift || !sameRange(next, latest.current.range)) setScrollTick((n) => n + 1);
   };
 
   /* ---------------- focus ---------------- */
@@ -275,9 +407,33 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
         if (!el || index < 0 || index >= rows.count) return;
         const top = rows.top(index);
         const bottom = top + rows.height(index);
-        const bodyHeight = el.clientHeight - latest.current.fixedHeight;
-        if (top < el.scrollTop) el.scrollTop = top;
-        else if (bottom > el.scrollTop + bodyHeight) el.scrollTop = bottom - bodyHeight;
+        const { fixedHeight, scrollMap: map, maxHeight } = latest.current;
+        const bodyHeight = el.clientHeight - fixedHeight;
+        const scaled = map.scaled || rows.totalHeight > maxHeight;
+        if (scaled && el.clientHeight === 0) {
+          // Not displayed: go there once it is.
+          goal.current = top;
+          return;
+        }
+        const now = map.scaled ? tracking.current.positionAt(el.scrollTop) : { scrollTop: el.scrollTop, shift: 0 };
+        const offset = typeof goal.current === 'number' ? goal.current : now.scrollTop + now.shift;
+        let target: number;
+        if (top < offset) target = top;
+        else if (bottom > offset + bodyHeight) target = bottom - bodyHeight;
+        else return;
+        if (!scaled) {
+          el.scrollTop = target;
+          return;
+        }
+        const to = el.scrollTop + target - offset;
+        if (map.scaled && goal.current === null && Math.abs(target - offset) <= map.leap && to > 0 && to < map.maxScrollTop) {
+          tracking.current.hold(map, now, el.scrollTop);
+          el.scrollTop = to;
+          held.current.scrollTop = el.scrollTop;
+          return;
+        }
+        goal.current = target;
+        setScrollTick((n) => n + 1);
       },
       ensureColumnVisible(colId) {
         const el = viewportRef.current;
@@ -321,6 +477,14 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
 
   const ownsEvent = (target: EventTarget): target is HTMLElement =>
     target instanceof HTMLElement && target.closest('.gf-grid') === rootRef.current;
+
+  // Typing makes the browser scroll to the editor. One that is out of view is not kept where its row
+  // is, so the grid goes back to that row first.
+  const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    const editing = scrollMap.scaled ? store.getEditingCell() : null;
+    if (!editing || !ownsEvent(event.target) || ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
+    store.ensureIndexVisible(store.getRowIndex(editing.rowId));
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target;
@@ -621,8 +785,16 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
             aria-colcount={displayed.all.length}
             aria-multiselectable={selection ? selection.mode === 'multiple' : undefined}
             aria-busy={options.loading ? true : undefined}
+            // The rows change place in the element here, and the browser must not scroll after them.
+            style={scrollMap.scaled ? { overflowAnchor: 'none' } : undefined}
             tabIndex={focus && focus.rowIndex < shownRows ? -1 : 0}
             onScroll={onScroll}
+            onPointerDown={onPointerDown}
+            onWheel={onWheel}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+            onTouchCancel={onTouchEnd}
+            onKeyDownCapture={onKeyDownCapture}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
             onContextMenu={onContextMenu}
@@ -633,7 +805,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
               style={
                 {
                   width: displayed.totalWidth,
-                  height: fixedHeight + layout.totalHeight,
+                  height: fixedHeight + scrollMap.height,
                   // Lets a group header keep its label in view, clear of the pinned columns.
                   '--gf-left-width': `${displayed.leftWidth}px`,
                 } as CSSProperties
@@ -661,6 +833,8 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
               <Body
                 store={store}
                 range={range}
+                height={scrollMap.height}
+                shift={position.shift}
                 viewportRef={viewportRef}
                 viewportWidth={size ? size.width : 0}
                 topInset={metrics.total + topHeight}

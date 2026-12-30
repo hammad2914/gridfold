@@ -11,6 +11,32 @@ async function rowIndexOf(cell: Locator): Promise<number> {
   return Number(await cell.locator('xpath=ancestor::*[@data-row-index]').getAttribute('data-row-index'));
 }
 
+/** The rows in view, each with its place on the screen, and whether they leave a gap. */
+const view = () =>
+  demo.grid.evaluate((grid) => {
+    // Between the header and the row of totals.
+    const top = grid.querySelector('.gf-header')!.getBoundingClientRect().bottom;
+    const bottom = grid.querySelector('.gf-pinned-rows-bottom')!.getBoundingClientRect().top;
+    const rows = [...grid.querySelectorAll('[data-row-index]')]
+      .map((row) => {
+        const { top, height } = row.getBoundingClientRect();
+        return { index: Number(row.getAttribute('data-row-index')), top, height };
+      })
+      .filter((row) => row.top + row.height > top + 1 && row.top < bottom - 1)
+      .sort((a, b) => a.top - b.top);
+    // Right after a leap the browser may not have drawn the new rows yet.
+    if (rows.length === 0) return { first: -1, last: -1, top: 0, full: false };
+    const last = rows.at(-1)!;
+    const gap = rows.some((row, i) => i > 0 && row.index !== rows[i - 1]!.index + 1);
+    return { first: rows[0]!.index, last: last.index, top: rows[0]!.top, full: !gap && rows[0]!.top <= top + 1 && last.top + last.height >= bottom - 2 };
+  });
+
+/** Scrolls to a part of the way down, as dragging the scrollbar does, and waits for the rows. */
+async function leapTo(part: number): Promise<void> {
+  await demo.grid.evaluate((grid, p) => (grid.scrollTop = (grid.scrollHeight - grid.clientHeight) * p), part);
+  await expect.poll(async () => (await view()).full).toBe(true);
+}
+
 test.beforeEach(({ page }) => {
   demo = new DemoPage(page);
 });
@@ -31,6 +57,107 @@ test('shows 100,000 rows while drawing only those on screen', async ({ page }) =
   await expect(demo.row(99_999)).toBeVisible();
   expect(await demo.grid.locator('[data-row-index]').count()).toBeLessThan(80);
   expect(problems).toEqual([]);
+});
+
+test('reaches every one of 1,000,000 rows', async ({ page }) => {
+  test.slow();
+  await demo.open(1_000_000);
+  await demo.cell(0, 'name').click();
+  await page.keyboard.press('Control+End');
+  await expect.poll(view).toMatchObject({ last: 999_999, full: true });
+  await expect(demo.cell(999_999, 'fullTime')).toBeFocused();
+  await page.keyboard.press('Control+Home');
+  await expect.poll(view).toMatchObject({ first: 0, full: true });
+
+  // Dragging the scrollbar half way shows the middle of the rows.
+  await demo.grid.evaluate((grid) => (grid.scrollTop = (grid.scrollHeight - grid.clientHeight) / 2));
+  await expect.poll(async () => Math.abs((await view()).first - 500_000)).toBeLessThan(100);
+  expect((await view()).full).toBe(true);
+
+  // From there the wheel moves row by row, and nothing jumps once it rests.
+  const before = await view();
+  const box = (await demo.grid.boundingBox())!;
+  await page.mouse.move(box.x + 600, box.y + 400);
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 360);
+  // Firefox places the rows to a fraction of a pixel.
+  const moved = { ...before, first: before.first + 50, last: before.last + 50, top: expect.closeTo(before.top, 0) };
+  await expect.poll(view).toEqual(moved);
+  await page.waitForTimeout(400);
+  expect(await view()).toEqual(moved);
+
+  // Far fewer rows still fill the view.
+  await page.getByRole('combobox', { name: 'Rows', exact: true }).selectOption('1000');
+  await expect(demo.status).toContainText('1,000');
+  await expect.poll(async () => (await view()).full).toBe(true);
+});
+
+test('keeps its place among 1,000,000 rows when it is hidden, busy or being edited', async ({ page }) => {
+  test.slow();
+  await demo.open(1_000_000);
+  await leapTo(0.3);
+  await page.waitForTimeout(300);
+  const before = await view();
+  expect(before.first).toBeGreaterThan(100_000);
+
+  // Hidden, as in a tab that is not the open one, and shown again.
+  const show = (display: string) =>
+    // By class: a hidden grid has no role.
+    page.locator('.gf-grid').evaluate(async (root, value) => {
+      root.parentElement!.style.display = value;
+      await new Promise((done) => setTimeout(done, 300));
+    }, display);
+  await show('none');
+  await show('');
+  await expect.poll(view).toEqual({ ...before, top: expect.closeTo(before.top, 0) });
+
+  // A lot of wheel movement while the page is too busy to hear of it.
+  const box = (await demo.grid.boundingBox())!;
+  await page.mouse.move(box.x + 600, box.y + 300);
+  const busy = demo.grid.evaluate(() => {
+    const until = performance.now() + 400;
+    while (performance.now() < until);
+  });
+  for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 720);
+  await busy;
+  const after = { ...before, first: before.first + 200, last: before.last + 200, top: expect.closeTo(before.top, 0) };
+  await expect.poll(view).toEqual(after);
+
+  // Some browsers glide after a turn of the wheel. The grid must not move the scrollbar before the end.
+  await page.waitForTimeout(400);
+  const glide = await demo.grid.evaluate(async (grid) => {
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    // Safari scrolls for an event made by a script as well, which would add to the glide made here.
+    grid.addEventListener('wheel', (event) => event.preventDefault(), { once: true, passive: false });
+    grid.dispatchEvent(new WheelEvent('wheel', { deltaY: 720, bubbles: true, cancelable: true }));
+    const from = grid.scrollTop;
+    grid.scrollTop += 360;
+    await pause(400);
+    const halfway = grid.scrollTop - from;
+    grid.scrollTop += 360;
+    await pause(400);
+    return { halfway, end: grid.scrollTop - from };
+  });
+  expect(glide.halfway).toBeCloseTo(360, 0);
+  // Now it has, and the scrollbar is where it belongs: less far down than the rows went.
+  expect(glide.end).toBeLessThan(360);
+  await expect.poll(view).toEqual({ ...after, first: after.first + 20, last: after.last + 20 });
+
+  // A menu opened right after scrolling stays open.
+  await page.mouse.wheel(0, 360);
+  const row = before.first + 235;
+  await demo.cell(row, 'salary').click({ button: 'right' });
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Typing in an editor that was scrolled out of view goes back to its row.
+  await demo.cell(row, 'salary').dblclick();
+  await expect(demo.cell(row, 'salary').getByRole('textbox')).toBeFocused();
+  await leapTo(0.7);
+  expect((await view()).first).toBeGreaterThan(500_000);
+  await page.keyboard.type('77');
+  await expect.poll(async () => Math.abs((await view()).first - row)).toBeLessThan(30);
+  await page.keyboard.press('Escape');
 });
 
 test('sorts by a column when its header is clicked', async () => {

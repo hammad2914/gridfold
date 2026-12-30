@@ -12,6 +12,7 @@ export {
   type ViewBridge,
 } from './store';
 export { RowLayout } from './layout';
+export { maxScrollHeight, ScrollMap, type ScrollMapOptions, type ScrollPosition } from './scroll';
 export { aggFunctions } from './grouping';
 export {
   DEFAULT_COLUMN_WIDTH,

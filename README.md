@@ -38,7 +38,7 @@ export function People({ people }: { people: Person[] }) {
 
 | Area | Features |
 | --- | --- |
-| Rows | Row and column virtualization (the demo runs 100,000 rows), per-row heights, pagination, rows pinned to the top or bottom, a total row |
+| Rows | Row and column virtualization (the demo runs up to 1,000,000 rows), per-row heights, pagination, rows pinned to the top or bottom, a total row |
 | Columns | Resize, drag to reorder, pin left or right, hide and show, column chooser, fit to content, flex widths, multi-level header groups, column types, column spanning |
 | Sorting | Click to sort, Shift-click for several columns, custom comparators |
 | Filtering | Text, number, date and value-list (set) filters, filter boxes under the headers, quick search across columns, external and custom filters |
@@ -301,7 +301,6 @@ These are planned and open for contribution:
 - Excel export, and your own items in the right-click menu
 - Repeating several rows or carrying on a series from the keyboard (Ctrl+D copies one row down)
 - Right-to-left layout
-- Scaling for grids taller than the browser's maximum element height (several hundred thousand rows at the default row height)
 
 ## Development
 
