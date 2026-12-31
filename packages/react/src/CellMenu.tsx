@@ -20,6 +20,9 @@ function Keys({ letter }: { letter: string }) {
 /** The contents of the menu a right-click on a cell opens. It acts on the selected cells. */
 export function CellMenu({ store, editable, onClose }: { store: GridStore; editable: boolean; onClose: () => void }) {
   const text = store.getLocaleText();
+  // A file of the rows that happen to be loaded would pass for all of them.
+  const canExport = !store.getOption('loadRows');
+  const canExportSelected = store.getSelectedIdSet().size > 0;
   const [blocked, setBlocked] = useState(false);
   const run = (action: () => void) => () => {
     action();
@@ -64,9 +67,11 @@ export function CellMenu({ store, editable, onClose }: { store: GridStore; edita
           {formatText(text.pasteBlocked, { keys: shortcut('V') })}
         </p>
       )}
-      <div className="gf-menu-separator" role="separator" />
-      <MenuItem icon={<DownloadIcon />} label={text.exportCsv} onSelect={run(() => store.exportDataAsCsv())} />
-      {store.getSelectedIdSet().size > 0 && (
+      {(canExport || canExportSelected) && <div className="gf-menu-separator" role="separator" />}
+      {canExport && (
+        <MenuItem icon={<DownloadIcon />} label={text.exportCsv} onSelect={run(() => store.exportDataAsCsv())} />
+      )}
+      {canExportSelected && (
         <MenuItem
           icon={<DownloadIcon />}
           label={text.exportSelectedCsv}

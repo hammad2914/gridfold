@@ -18,6 +18,7 @@ export const NAV: NavGroup[] = [
     pages: [
       { slug: 'columns', label: 'Columns' },
       { slug: 'rows', label: 'Rows and data' },
+      { slug: 'rows-from-a-server', label: 'Rows from a server' },
       { slug: 'sorting-and-filtering', label: 'Sorting and filtering' },
       { slug: 'grouping', label: 'Grouping and totals' },
       { slug: 'editing', label: 'Editing' },

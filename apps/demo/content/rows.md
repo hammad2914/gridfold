@@ -167,5 +167,5 @@ Browsers cap how tall an element can be. From about 140,000 rows at the default 
 stays under that cap by itself: the wheel, the keys and touch go through the rows as always, and dragging
 the scrollbar covers more rows for each pixel.
 
-Every row must be in the browser's memory. A server-side row model, for data that does not fit, is not
-built yet.
+Every row is in the browser's memory. For a list too long for that, the grid can fetch the rows as they
+come into view: see [Rows from a server](/docs/rows-from-a-server/).

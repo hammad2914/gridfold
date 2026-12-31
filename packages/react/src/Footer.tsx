@@ -50,7 +50,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 export function StatusBar({ store }: { store: GridStore }): ReactElement {
   const text = store.getLocaleText();
   const total = store.getTotalRowCount();
-  const filtered = store.getFilteredRows().length;
+  const filtered = store.getFilteredRowCount();
   const selected = store.getSelectedIdSet().size;
   const summary = store.getRangeSummary();
 

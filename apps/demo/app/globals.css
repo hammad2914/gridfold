@@ -608,6 +608,11 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+/* What a table is a list of, such as the names of options, stays in one piece. */
+.prose td:first-child > code {
+  overflow-wrap: normal;
+}
+
 .prose a > code {
   color: inherit;
 }

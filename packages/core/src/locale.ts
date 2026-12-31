@@ -4,6 +4,9 @@ export interface LocaleText {
   loading: string;
   noRows: string;
   noMatchingRows: string;
+  /** Shown when `loadRows` failed, beside a button named `tryAgain`. */
+  loadFailed: string;
+  tryAgain: string;
 
   // header and column menu
   sortAscending: string;
@@ -121,6 +124,8 @@ export const defaultLocaleText: LocaleText = {
   loading: 'Loading…',
   noRows: 'No rows to show',
   noMatchingRows: 'No rows match the filters',
+  loadFailed: 'Some rows could not be loaded.',
+  tryAgain: 'Try again',
 
   sortAscending: 'Sort ascending',
   sortDescending: 'Sort descending',

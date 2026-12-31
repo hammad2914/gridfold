@@ -8,7 +8,7 @@ export type SortDirection = 'asc' | 'desc';
 /** The side a column is pinned to; null when it is not pinned. */
 export type PinnedSide = 'left' | 'right' | null;
 /** 'total' is the row of totals that `totalRow` adds. */
-export type RowKind = 'data' | 'group' | 'detail' | 'total';
+export type RowKind = 'data' | 'group' | 'detail' | 'total' | 'loading';
 /** The way a fill goes. */
 export type FillDirection = 'up' | 'down' | 'left' | 'right';
 /** The kind of value a column holds. It picks the default alignment, filter and editor. */
@@ -31,11 +31,11 @@ export const SELECTION_COLUMN_ID = 'gf:select';
 export interface RowNode<TData = any> {
   /** Stable id: from `getRowId`, else the row's index in `rowData`. */
   readonly id: RowId;
-  /** What the row is: one of your rows (`'data'`), a group row, a detail row or the total row. */
+  /** What the row is: one of your rows (`'data'`), a group row, a detail row, the total row, or a row still to load. */
   readonly kind: RowKind;
   /** The row's data. Undefined for group rows; the master row's data for detail rows. */
   data: TData | undefined;
-  /** Index in `rowData`; -1 for every row that is not in it. */
+  /** Index in `rowData`, or in the whole list with `loadRows`; -1 for every row that is not in it. */
   readonly sourceIndex: number;
   /** Depth in the group tree, 0 at the top. */
   level: number;
@@ -57,6 +57,35 @@ export interface RowNode<TData = any> {
   pinned?: 'top' | 'bottom';
   /** Detail rows: the master row this detail belongs to. */
   master?: RowNode<TData>;
+  /** Rows still to load: fetching them failed. */
+  failed?: boolean;
+}
+
+/** What `loadRows` is asked for: some rows of the list, as it is with this order and these filters. */
+export interface LoadRowsRequest<TData = any> extends BaseParams<TData> {
+  /** Index of the first row to return. Always a multiple of `loadBlockSize`. */
+  startRow: number;
+  /** Index after the last row to return. `endRow - startRow` is always `loadBlockSize`. */
+  endRow: number;
+  /** The columns to sort by, the most important first. */
+  sortModel: SortItem[];
+  /** The column filters that are on, by column id. */
+  filterModel: FilterModel;
+  /** The text of the quick filter. Empty when there is none. */
+  quickFilterText: string;
+  /** Aborted when the rows are no longer wanted. Hand it to `fetch`. */
+  signal: AbortSignal;
+}
+
+/** What `loadRows` answers with. */
+export interface LoadRowsResult<TData = any> {
+  /** The rows asked for: all of them, except where the list ends first. */
+  rows: TData[];
+  /**
+   * How many rows pass the filters in all. Left out, the grid adds rows as the user scrolls, until an
+   * answer holds fewer than were asked for.
+   */
+  rowCount?: number;
 }
 
 /* ------------------------------------------------------------------ */
@@ -578,6 +607,15 @@ export interface GridOptions<TData = any> {
   defaultColDef?: ColDef<TData>;
   /** Named partial definitions, used through `ColDef.type`. */
   columnTypes?: Record<string, ColDef<TData>>;
+  /**
+   * Fetches rows as they come into view, for a list too long to fetch in one go. Used in place of
+   * `rowData`. Sorting and filtering are then up to this function: it is told of both.
+   */
+  loadRows?: (request: LoadRowsRequest<TData>) => PromiseLike<LoadRowsResult<TData>> | LoadRowsResult<TData>;
+  /** How many rows `loadRows` is asked for at a time. Default 100, or `pageSize` with `pagination`. */
+  loadBlockSize?: number;
+  /** How many blocks of loaded rows to keep. The ones farthest from the view go first. Default 100. */
+  maxLoadedBlocks?: number;
   /** Gives each row a stable id. Without it, rows are identified by their index. */
   getRowId?: (params: { data: TData; index: number }) => string | number;
   /** Anything; passed back in every callback. */
@@ -889,6 +927,10 @@ export interface GridApi<TData = any> {
   refreshCells(): void;
   /** Re-runs filtering, sorting and grouping. */
   refreshRowModel(): void;
+  /** With `loadRows`: asks again for the rows in view. The old ones stay until the new ones are here. */
+  reloadRows(): void;
+  /** With `loadRows`: asks again for the rows that could not be loaded. */
+  retryLoadRows(): void;
   /** Asks `getRowHeight` again for every row. */
   resetRowHeights(): void;
 

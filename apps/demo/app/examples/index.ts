@@ -10,6 +10,7 @@ import MasterDetail from './master-detail';
 import Pagination from './pagination';
 import PinnedRows from './pinned-rows';
 import QuickStart from './quick-start';
+import RowsFromAServer from './rows-from-a-server';
 import Selection from './selection';
 import Theming from './theming';
 import Transactions from './transactions';
@@ -26,6 +27,7 @@ export const EXAMPLES: Record<string, { title: string; Component: ComponentType 
   transactions: { title: 'Adding, changing and removing rows', Component: Transactions },
   'pinned-rows': { title: 'Rows that stay in place, and a total', Component: PinnedRows },
   pagination: { title: 'Pages of five rows', Component: Pagination },
+  'rows-from-a-server': { title: '5,000 rows, fetched as you scroll', Component: RowsFromAServer },
   filtering: { title: 'Column filters and a search box', Component: Filtering },
   grouping: { title: 'Groups with averages and totals', Component: Grouping },
   editing: { title: 'Editors, undo and the change event', Component: Editing },

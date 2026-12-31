@@ -225,7 +225,7 @@ export function ColumnMenu({
   const colId = column.colId;
   const sort = store.getSortModel().find((item) => item.colId === colId)?.sort ?? null;
   const groupCols = store.getRowGroupColumns();
-  const canGroup = def.enableRowGroup !== false && !column.isAutoGroup && !column.isSelection;
+  const canGroup = !store.getOption('loadRows') && def.enableRowGroup !== false && !column.isAutoGroup && !column.isSelection;
   const run = (action: () => void) => () => {
     action();
     onClose();

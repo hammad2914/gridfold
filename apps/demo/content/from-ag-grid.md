@@ -35,6 +35,7 @@ have their own shape.
 | `paginationPageSize` and `paginationPageSizeSelector` | `pageSize` and `pageSizeOptions` |
 | Master/detail is set up with detail grid options | `detailRenderer` is a component of yours. It can hold a grid, or anything else |
 | Themes are objects, or CSS variables that start with `--ag-` | `theme` is `'light'`, `'dark'` or `'auto'`, and CSS custom properties start with `--gf-` |
+| The infinite and server-side row models, with a `datasource` whose `getRows` calls back | [`loadRows`](/docs/rows-from-a-server/), a function that returns a promise |
 | Text is replaced through `localeText` with AG Grid's keys | `localeText` too, with [GridFold's keys](/docs/theming/#text) |
 
 ## Free here
@@ -55,7 +56,8 @@ for the current terms. In GridFold they are part of the one MIT package:
 AG Grid is a larger and older product, and it does things GridFold does not do. If you need one of
 these today, GridFold is not the right choice yet:
 
-- A server-side row model and infinite loading, for data that does not fit in the browser
+- Groups and totals worked out by the server. Loading, sorting and filtering through a server is
+  [built in](/docs/rows-from-a-server/)
 - Tree data and pivoting
 - Excel export. CSV export is built in
 - Charts made from the grid's data

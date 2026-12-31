@@ -18,6 +18,7 @@ import {
 } from './filters';
 import { aggFunctions, buildGroupTree, sortGroups, ungroup, type AggColumn, type GroupTree } from './grouping';
 import { RowLayout } from './layout';
+import { RowLoader } from './loader';
 import { defaultLocaleText, type LocaleText } from './locale';
 import { findSeries } from './series';
 import { sortNodes, type SortColumn } from './sorting';
@@ -65,11 +66,15 @@ export const DEFAULT_ROW_HEIGHT = 36;
 export const DEFAULT_HEADER_HEIGHT = 40;
 export const DEFAULT_DETAIL_ROW_HEIGHT = 300;
 export const DEFAULT_PAGE_SIZE = 100;
+/** Rows asked for at a time with `loadRows`, and how many such blocks are kept. */
+const DEFAULT_LOAD_BLOCK_SIZE = 100;
+const DEFAULT_MAX_LOADED_BLOCKS = 100;
 
 /** Largest range, in cells, that the status bar totals are worked out for. */
 const RANGE_SUMMARY_LIMIT = 2_000_000;
 const EVENT_OPTION = /^on[A-Z]/;
 const EMPTY_SET: ReadonlySet<string> = new Set();
+const NO_COLUMNS: string[] = [];
 
 /** What the grid needs from whatever draws it. */
 export interface ViewBridge {
@@ -162,6 +167,9 @@ export class GridStore<TData = any> implements GridApi<TData> {
   private quickTextCache = new WeakMap<RowNode<TData>, string>();
   private quickTextColumns: ResolvedColumns<TData> | null = null;
   private wasGrouped = false;
+  /** Holds the rows in place of `leaves` when they come from `loadRows`, and what they were asked by. */
+  private loader: RowLoader<TData> | null = null;
+  private loadedBy: unknown[] = [];
 
   private lastResolved: ResolvedColumns<TData> | null = null;
   private lastDisplayed: DisplayedColumns<TData> | null = null;
@@ -207,7 +215,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
     const resolved = this.getResolved();
     this.state.columnState = reconcileColumnState([], null, resolved);
     this.lastResolved = resolved;
-    this.syncRows();
+    if (options.loadRows) this.syncLoader();
+    else this.syncRows();
   }
 
   /* ================================================================ */
@@ -254,6 +263,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   private commit(patch?: Partial<GridState>): void {
     if (patch) this.state = { ...this.state, ...patch };
+    if (this.loader) this.syncLoader();
     this.version++;
     if (this.batchDepth > 0) {
       this.pendingEmit = true;
@@ -305,6 +315,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
     const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof GridOptions<TData>>;
     for (const key of keys) {
       if (prev[key] === next[key] || EVENT_OPTION.test(key)) continue;
+      // Often written in place, and so a new function each time. The latest is used for the next rows.
+      if (key === 'loadRows' && prev.loadRows && next.loadRows) continue;
       changed = true;
       if (typeof next[key] === 'function' || typeof prev[key] === 'function') functionChanged = true;
     }
@@ -330,7 +342,12 @@ export class GridStore<TData = any> implements GridApi<TData> {
       ) {
         this.reconcileColumns(true);
       }
-      if (prev.rowData !== next.rowData) {
+      if (!!prev.loadRows !== !!next.loadRows) {
+        // Rows loaded in parts are not grouped, so the group column comes or goes.
+        this.reconcileColumns(false);
+        if (next.loadRows) this.syncLoader();
+        else this.endLoader();
+      } else if (prev.rowData !== next.rowData && !next.loadRows) {
         this.rowDataOverride = null;
         this.onRowDataChanged();
       }
@@ -343,7 +360,11 @@ export class GridStore<TData = any> implements GridApi<TData> {
   /* Columns                                                           */
   /* ================================================================ */
 
-  private mSelection = memoLast((option: GridOptions<TData>['rowSelection']): NormalizedSelection | null => {
+  private mSelection = memoLast((
+    option: GridOptions<TData>['rowSelection'],
+    pageOnly: boolean,
+    pagination: boolean
+  ): NormalizedSelection | null => {
     if (!option) return null;
     if (typeof option === 'string') {
       return {
@@ -359,7 +380,11 @@ export class GridStore<TData = any> implements GridApi<TData> {
     return {
       mode: o.mode,
       checkboxes,
-      headerCheckbox: o.mode === 'multiple' && (o.headerCheckbox ?? checkboxes),
+      // Rows that are not loaded cannot be selected, and a page is all that is sure to be loaded.
+      headerCheckbox:
+        o.mode === 'multiple' &&
+        (o.headerCheckbox ?? checkboxes) &&
+        (!pageOnly || (pagination && o.selectAll === 'page')),
       selectAll: o.selectAll ?? 'filtered',
       enableClickSelection: o.enableClickSelection ?? !checkboxes,
     };
@@ -367,7 +392,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   /** The row selection settings with every default filled in, or null when selection is off. */
   getSelectionSettings(): NormalizedSelection | null {
-    return this.mSelection(this.options.rowSelection);
+    const { rowSelection, loadRows, pagination } = this.options;
+    return this.mSelection(rowSelection, !!loadRows, !!pagination);
   }
 
   private mResolved = memoLast(
@@ -399,7 +425,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
       o.defaultColDef,
       o.columnTypes,
       o.autoGroupColumnDef,
-      this.state.rowGroupCols.length > 0,
+      this.getRowGroupColumns().length > 0,
       !!this.getSelectionSettings()?.checkboxes,
       this.getLocaleText().group
     );
@@ -476,7 +502,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
       columnState,
       // The viewport width only matters to flex columns.
       this.mHasFlex(columnState) ? this.state.viewportWidth : 0,
-      this.mHidden(this.state.rowGroupCols, !!this.options.showGroupedColumns)
+      this.mHidden(this.getRowGroupColumns(), !!this.options.showGroupedColumns)
     );
   }
 
@@ -659,7 +685,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   /** The raw value of a cell. */
   valueOf(resolved: ResolvedColumn<TData>, node: RowNode<TData>): unknown {
-    if (node.kind === 'detail' || resolved.isSelection) return undefined;
+    if (node.kind === 'detail' || node.kind === 'loading' || resolved.isSelection) return undefined;
     if (node.kind === 'total') return node.aggData?.[resolved.colId];
     if (node.kind === 'group') {
       if (resolved.isAutoGroup) return node.keyValue;
@@ -676,7 +702,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   /** The text a cell shows. */
   formatValue(resolved: ResolvedColumn<TData>, node: RowNode<TData>, value: unknown): string {
-    if (node.kind === 'detail') return '';
+    if (node.kind === 'detail' || node.kind === 'loading') return '';
     // Most columns have no total, and formatters expect a value.
     if (node.kind === 'total' && value == null) return '';
     let column = resolved;
@@ -765,6 +791,112 @@ export class GridStore<TData = any> implements GridApi<TData> {
     }
     this.nodeById = next;
     this.leaves = leaves;
+  }
+
+  /* ---------------- rows loaded in parts ---------------- */
+
+  /** Starts loading rows, or starts over when the order, the filters or the size of a block changed. */
+  private syncLoader(again = false): void {
+    const { pagination, loadBlockSize } = this.options;
+    const blockSize = Math.max(
+      1,
+      Math.floor(loadBlockSize ?? (pagination ? this.getPageSize() : DEFAULT_LOAD_BLOCK_SIZE))
+    );
+    // Pages are turned one at a time, so only the page shown is loaded. A list is loaded ahead.
+    const margin = pagination ? 0 : 0.5;
+    const by = [this.state.sortModel, this.state.filterModel, this.state.quickFilter.trim(), blockSize, margin];
+    if (this.loader && !again && sameList(by, this.loadedBy)) return;
+    this.loadedBy = by;
+
+    if (this.loader) {
+      if (this.state.editing) this.stopEditing(false);
+      // Without ids of their own the rows are known by their place, and another row is there now.
+      if (!this.options.getRowId) this.forgetRows();
+      this.loader.reset(blockSize, margin);
+    } else {
+      this.rowDataOverride = null;
+      this.loader = new RowLoader<TData>(
+        {
+          load: (startRow, endRow, signal) =>
+            this.options.loadRows!({
+              startRow,
+              endRow,
+              sortModel: this.state.sortModel,
+              filterModel: this.state.filterModel,
+              quickFilterText: this.state.quickFilter.trim(),
+              signal,
+              api: this,
+              context: this.options.context,
+            }),
+          idOf: (data, index) => String(this.options.getRowId?.({ data, index }) ?? index),
+          keep: () => this.rememberedRows(),
+          editing: () => this.state.editing?.rowId ?? null,
+          maxBlocks: () => this.options.maxLoadedBlocks ?? DEFAULT_MAX_LOADED_BLOCKS,
+          changed: () => {
+            this.readLoader();
+            const { editing } = this.state;
+            this.commit(editing && !this.nodeById.has(editing.rowId) ? { editing: null } : undefined);
+          },
+        },
+        blockSize,
+        margin
+      );
+    }
+    this.readLoader();
+  }
+
+  private readLoader(): void {
+    this.leaves = this.loader!.loaded;
+    this.nodeById = this.loader!.byId;
+  }
+
+  private endLoader(): void {
+    this.loader?.stop();
+    this.loader = null;
+    this.onRowDataChanged();
+  }
+
+  /** Rows to know of after they are dropped: selected ones, and ones with a change to undo. */
+  private *rememberedRows(): Iterable<RowId> {
+    yield* this.state.selectedIds;
+    for (const step of [...this.undoStack, ...this.redoStack]) for (const change of step) yield change.rowId;
+  }
+
+  private forgetRows(): void {
+    this.undoStack = [];
+    this.redoStack = [];
+    this.selectionAnchor = null;
+    this.setSelection(new Set());
+  }
+
+  /** Called by the view with the displayed rows it draws, so the ones not loaded yet can be. */
+  setVisibleRows(first: number, last: number): void {
+    const start = this.pageStart();
+    this.loader?.setView(start + first, start + last);
+  }
+
+  /** Ends the requests under way. The view calls it when it goes away. */
+  stopLoading(): void {
+    if (!this.loader) return;
+    this.loader.stop();
+    this.readLoader();
+  }
+
+  /** How loading stands for the rows in view: `'ready'` when they are all here. */
+  getLoadStatus(): 'ready' | 'loading' | 'failed' {
+    return this.loader ? this.loader.status : 'ready';
+  }
+
+  reloadRows(): void {
+    this.loader?.reload();
+  }
+
+  retryLoadRows(): void {
+    this.loader?.retry();
+  }
+
+  private pageStart(): number {
+    return this.options.pagination ? this.getPage() * this.getPageSize() : 0;
   }
 
   private onRowDataChanged(): void {
@@ -885,6 +1017,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   /** Data rows that pass the filters, in `rowData` order. */
   getFilteredRows(): RowNode<TData>[] {
+    if (this.loader) return this.leaves;
     return this.mFiltered(
       this.leaves,
       this.state.filterModel,
@@ -919,6 +1052,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   /** Data rows that pass the filters, sorted. */
   getSortedRows(): RowNode<TData>[] {
+    if (this.loader) return this.leaves;
     return this.mSorted(this.getFilteredRows(), this.state.sortModel, this.getResolved(), this.refreshVersion);
   }
 
@@ -993,7 +1127,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
   getGroupTree(): GroupTree<TData> | null {
     return this.mTree(
       this.getSortedRows(),
-      this.state.rowGroupCols,
+      this.getRowGroupColumns(),
       this.getResolved(),
       this.state.sortModel,
       this.cellVersion
@@ -1048,6 +1182,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   /** Every row that pagination counts: open groups and their rows. Detail rows are left out. */
   getFlatRows(): RowNode<TData>[] {
+    if (this.loader) return this.loader.rows;
     return this.mFlat(this.getSortedRows(), this.getGroupTree(), this.state.groupDefault, this.state.groupOverrides);
   }
 
@@ -1074,6 +1209,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
   getRows(): RowNode<TData>[] {
     const flat = this.getFlatRows();
     const paged = this.options.pagination ? this.mPaged(flat, this.getPage(), this.getPageSize()) : flat;
+    if (this.loader) return paged;
     return this.mWithDetails(paged, this.state.expandedDetails, !!this.options.masterDetail);
   }
 
@@ -1103,8 +1239,9 @@ export class GridStore<TData = any> implements GridApi<TData> {
       this.options.rowHeight ?? DEFAULT_ROW_HEIGHT,
       this.options.detailRowHeight ?? DEFAULT_DETAIL_ROW_HEIGHT,
       this.heightVersion,
-      !!this.options.getRowHeight,
-      !!this.options.masterDetail && this.state.expandedDetails.size > 0
+      // Rows that are not loaded have no height of their own to ask for.
+      !!this.options.getRowHeight && !this.loader,
+      !!this.options.masterDetail && !this.loader && this.state.expandedDetails.size > 0
     );
   }
 
@@ -1148,7 +1285,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
   getPinnedRows(side: 'top' | 'bottom'): RowNode<TData>[] {
     if (side === 'top') return this.mPinnedTop(this.options.pinnedTopRows);
     const pinned = this.mPinnedBottom(this.options.pinnedBottomRows);
-    const rows = this.options.totalRow ? this.getFilteredRows() : [];
+    const rows = this.options.totalRow && !this.loader ? this.getFilteredRows() : [];
     // Without rows there is nothing to add up.
     if (rows.length === 0) return pinned;
     return this.mWithTotal(pinned, this.mTotal(rows, this.getResolved(), this.cellVersion));
@@ -1182,6 +1319,11 @@ export class GridStore<TData = any> implements GridApi<TData> {
   });
 
   getRowIndex(id: RowId): number {
+    if (this.loader) {
+      const node = this.nodeById.get(id);
+      const index = node ? node.sourceIndex - this.pageStart() : -1;
+      return node && this.getRows()[index] === node ? index : -1;
+    }
     return this.mIndexById(this.getRows()).get(id) ?? -1;
   }
 
@@ -1200,7 +1342,17 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   /** Number of data rows before any filter. */
   getTotalRowCount(): number {
-    return this.leaves.length;
+    return this.loader ? this.loader.knownCount : this.leaves.length;
+  }
+
+  /** Number of data rows that pass the filters. */
+  getFilteredRowCount(): number {
+    return this.loader ? this.loader.knownCount : this.getFilteredRows().length;
+  }
+
+  /** False while it is not known how many rows there are, which only `loadRows` can tell. */
+  isRowCountKnown(): boolean {
+    return !this.loader || this.loader.rowCount !== null;
   }
 
   forEachNode(callback: (node: RowNode<TData>, index: number) => void): void {
@@ -1216,6 +1368,14 @@ export class GridStore<TData = any> implements GridApi<TData> {
   }
 
   applyTransaction(transaction: RowTransaction<TData>): void {
+    if (this.loader) {
+      for (const data of transaction.update ?? []) {
+        const node = this.nodeById.get(String(this.options.getRowId?.({ data, index: -1 })));
+        if (node) node.data = data;
+      }
+      this.refreshCells();
+      return;
+    }
     let data = this.getRowData().slice();
     const getRowId = this.options.getRowId;
     const idOf = (item: TData, index: number) => String(getRowId!({ data: item, index }));
@@ -1252,6 +1412,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
   }
 
   refreshRowModel(): void {
+    this.loader?.reload();
     this.cellVersion++;
     this.refreshVersion++;
     this.quickTextCache = new WeakMap();
@@ -1362,6 +1523,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   onExternalFilterChanged(): void {
     this.refreshVersion++;
+    if (this.loader) this.syncLoader(true);
     this.commitFilter({});
   }
 
@@ -1404,6 +1566,9 @@ export class GridStore<TData = any> implements GridApi<TData> {
         return { key, value, count: 0, label: key === '' ? blanks : defaultFormat(value) || String(value) };
       });
     }
+
+    // The values of the few rows that are loaded would pass for all of them.
+    if (this.loader) return [];
 
     const tests = this.buildRowTests(this.state.filterModel, this.state.quickFilter, resolved, colId);
     const read = this.filterValueGetter(column);
@@ -1485,6 +1650,9 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   getSelectedNodes(): RowNode<TData>[] {
     const selected = this.state.selectedIds;
+    if (this.loader) {
+      return Array.from(selected, (id) => this.nodeById.get(id)).filter((node): node is RowNode<TData> => !!node);
+    }
     return selected.size === 0 ? [] : this.leaves.filter((node) => selected.has(node.id));
   }
 
@@ -1510,6 +1678,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
   }
 
   private rowsInScope(scope: 'all' | 'filtered' | 'page'): RowNode<TData>[] {
+    // Selecting the few rows that are loaded would pass for selecting them all.
+    if (this.loader && !(scope === 'page' && this.options.pagination)) return [];
     if (scope === 'all') return this.leaves;
     if (scope === 'filtered') return this.getFilteredRows();
     return this.getRows().filter((node) => node.kind === 'data');
@@ -1557,7 +1727,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
     const next = new Set<RowId>();
     for (const id of ids) {
       const node = this.nodeById.get(String(id));
-      if (node && this.canSelect(node)) next.add(node.id);
+      // A row that is not loaded may well exist.
+      if (node ? this.canSelect(node) : this.loader) next.add(String(id));
       if (single && next.size === 1) break;
     }
     this.setSelection(next);
@@ -1635,10 +1806,11 @@ export class GridStore<TData = any> implements GridApi<TData> {
   /* ================================================================ */
 
   getRowGroupColumns(): string[] {
-    return this.state.rowGroupCols;
+    return this.options.loadRows ? NO_COLUMNS : this.state.rowGroupCols;
   }
 
   setRowGroupColumns(colIds: string[]): void {
+    if (this.loader) return;
     const resolved = this.getResolved();
     const next = colIds.filter((id, i) => resolved.byId.has(id) && colIds.indexOf(id) === i);
     if (sameList(next, this.state.rowGroupCols)) return;
@@ -1709,6 +1881,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
   }
 
   getPaginationRowCount(): number {
+    if (this.loader) return this.loader.knownCount;
     return this.getFlatRows().length;
   }
 
@@ -2026,11 +2199,13 @@ export class GridStore<TData = any> implements GridApi<TData> {
         return { cellCount: approximate, numberCount: 0, sum: 0, avg: null, min: null, max: null };
       }
       const resolved = this.getResolved();
+      let unloaded = false;
       let numberCount = 0;
       let sum = 0;
       let min = Infinity;
       let max = -Infinity;
       const cellCount = this.forEachRangeCell((node, column) => {
+        if (node.kind === 'loading') unloaded = true;
         const value = this.valueOf(resolved.byId.get(column.colId)!, node);
         if (typeof value === 'number' && !Number.isNaN(value)) {
           numberCount++;
@@ -2039,6 +2214,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
           if (value > max) max = value;
         }
       });
+      // A sum of some of the cells would pass for the sum of them all.
+      if (unloaded) return { cellCount, numberCount: 0, sum: 0, avg: null, min: null, max: null };
       return {
         cellCount,
         numberCount,
@@ -2087,7 +2264,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
       const bottom = Math.min(bounds.bottom, rows.length - 1);
       for (let r = Math.max(0, bounds.top); r <= bottom; r++) {
         const node = rows[r]!;
-        if (node.kind === 'detail') continue;
+        if (node.kind === 'detail' || node.kind === 'loading') continue;
         const line: string[] = [];
         for (let c = bounds.left; c <= bounds.right; c++) {
           const column = displayed.all[c]!;
@@ -2604,7 +2781,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
       visit(tree.roots);
     } else {
       const selected = params.onlySelected ? this.state.selectedIds : null;
-      for (const node of this.getSortedRows()) {
+      // A selected row may have been dropped since, to save memory.
+      for (const node of selected && this.loader ? this.getSelectedNodes() : this.getSortedRows()) {
         if (selected && !selected.has(node.id)) continue;
         pushNode(node);
       }

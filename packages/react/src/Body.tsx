@@ -3,6 +3,7 @@ import {
   rangeBounds,
   type CellParams,
   type CellPosition,
+  type ColDef,
   type Column,
   type DisplayedColumns,
   type GridStore,
@@ -155,10 +156,14 @@ function SelectionCheckbox({
   );
 }
 
+const NO_CALLBACKS: ColDef = {};
+
 const Cell = memo(function Cell(props: CellProps): ReactElement {
   const { store, resolved, column, node, rowIndex, expanded } = props;
-  const def = column.def;
   const text = store.getLocaleText();
+  // A row that is not here yet has no data to hand to the callbacks below.
+  const waiting = node.kind === 'loading';
+  const def = waiting ? NO_CALLBACKS : column.def;
   const value = store.valueOf(resolved, node);
   const params: CellParams = {
     value,
@@ -174,7 +179,7 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
   const editable = !!def.editable && node.kind === 'data' && store.isCellEditable(node, column.colId);
   let className = cx(
     'gf-cell',
-    `gf-align-${alignOf(def)}`,
+    `gf-align-${alignOf(column.def)}`,
     props.focused && 'gf-cell-focused',
     props.editing && 'gf-cell-editing',
     editable && 'gf-cell-editable',
@@ -207,7 +212,8 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
     if (node.kind === 'group') return value === undefined ? null : store.formatValue(resolved, node, value);
     const formatted = store.formatValue(resolved, node, value);
     const Renderer = def.cellRenderer as ComponentType<CellRendererProps> | undefined;
-    if (Renderer) return <Renderer {...params} formattedValue={formatted} />;
+    // Another row may take this place, and must not find what this one kept in its state.
+    if (Renderer) return <Renderer key={node.id} {...params} formattedValue={formatted} />;
     if (isBooleanColumn(def)) {
       return (
         <input
@@ -235,6 +241,13 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
         rowIndex={rowIndex}
         initialKey={props.editKey}
       />
+    );
+  } else if (waiting) {
+    // Bars of uneven length, always the same for a cell, look like text and do not flicker.
+    content = !column.isSelection && !node.failed && (
+      <span className="gf-cell-content">
+        <span className="gf-skeleton" style={{ width: `${45 + ((rowIndex * 17 + column.index * 29) % 40)}%` }} />
+      </span>
     );
   } else if (column.isSelection) {
     content = <SelectionCheckbox store={store} node={node} rowIndex={rowIndex} state={props.selectState} />;
@@ -287,6 +300,7 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
       style={style}
       aria-colindex={column.index + 1}
       aria-selected={props.rangeClass !== '' ? true : undefined}
+      aria-label={waiting && !node.failed && !column.isSelection ? text.loading : undefined}
       data-col-id={column.colId}
       tabIndex={props.focused ? 0 : -1}
       title={tooltip}
@@ -367,18 +381,20 @@ const Row = memo(function Row(props: RowProps): ReactElement {
     'gf-row',
     node.kind === 'group' ? 'gf-row-group' : rowIndex % 2 === 1 && 'gf-row-odd',
     props.selectState === 2 && 'gf-row-selected',
-    node.kind === 'total' && 'gf-row-total'
+    node.kind === 'total' && 'gf-row-total',
+    node.kind === 'loading' && 'gf-row-loading'
   );
-  if (options.getRowClass) {
+  const waiting = node.kind === 'loading';
+  if (options.getRowClass && !waiting) {
     const extra = options.getRowClass(rowParams);
     if (extra) className += ` ${Array.isArray(extra) ? extra.join(' ') : extra}`;
   }
-  if (options.rowClassRules) {
+  if (options.rowClassRules && !waiting) {
     for (const name of Object.keys(options.rowClassRules)) {
       if (options.rowClassRules[name]!(rowParams)) className += ` ${name}`;
     }
   }
-  const rowStyle = options.getRowStyle?.(rowParams);
+  const rowStyle = waiting ? undefined : options.getRowStyle?.(rowParams);
   const segments = parseSignature(props.rangeSig);
   const fillSegments = parseSignature(props.fillSig);
   // The first column without a total of its own has room for the name of the row.
@@ -588,6 +604,8 @@ export function Body(props: BodyProps): ReactElement {
   const renderVersion = store.getRenderVersion();
   const cellSelection = !!store.getOption('cellSelection');
   const masterDetail = !!store.getOption('masterDetail');
+  // A row keeps its place in the list when its data arrives, and so its elements, and the focus in them.
+  const keyByPlace = !!store.getOption('loadRows');
   const canFill = cellSelection && !!store.getOption('fillHandle') && !editing;
 
   const bounds = useMemo(() => {
@@ -852,7 +870,7 @@ export function Body(props: BodyProps): ReactElement {
     if (skipClick.current) return;
     const cell = cellAt(event.target);
     const node = cell ? rows[cell.rowIndex] : undefined;
-    if (!cell || !node) return;
+    if (!cell || !node || node.kind === 'loading') return;
     fire('onCellClicked', 'onRowClicked', node, cell, event);
     if (isInteractive(event.target, cell.el)) return;
     if (settings?.enableClickSelection) {
@@ -867,7 +885,7 @@ export function Body(props: BodyProps): ReactElement {
   const onDoubleClick = (event: ReactMouseEvent) => {
     const cell = cellAt(event.target);
     const node = cell ? rows[cell.rowIndex] : undefined;
-    if (!cell || !node) return;
+    if (!cell || !node || node.kind === 'loading') return;
     fire('onCellDoubleClicked', 'onRowDoubleClicked', node, cell, event);
     if (isInteractive(event.target, cell.el)) return;
     if (node.kind === 'group') {
@@ -906,7 +924,7 @@ export function Body(props: BodyProps): ReactElement {
         const master = masterDetail && node.kind === 'data' && store.isRowMaster(node);
         return (
           <Row
-            key={node.id}
+            key={keyByPlace ? index : node.id}
             store={store}
             node={node}
             rowIndex={index}

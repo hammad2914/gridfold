@@ -3,6 +3,14 @@
 What changed in each version of `@gridfold/core` and `@gridfold/react`. Both packages always carry the
 same version. Before 1.0, a minor version (0.x) may change the API.
 
+## 0.3.0 (2026-12-31)
+
+- Rows from a server: with `loadRows` the grid fetches rows as they come into view, so a list of any
+  length can be shown without downloading it. Sorting, filters, the quick filter and pages are handed to
+  your function. Rows that fail to load can be tried again.
+- The demo has a fifth grid, a library of 1,000,000 books that is fetched in parts.
+- The packages name the website as their homepage, so npm links to it.
+
 ## 0.2.0 (2026-12-30)
 
 - Rows no longer run out at the tallest element a browser can draw, at several hundred thousand rows. The

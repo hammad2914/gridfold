@@ -630,6 +630,15 @@ button.gf-header-label {
   white-space: nowrap;
 }
 
+/* Stands for the text of a cell whose row is still to load. */
+.gf-skeleton {
+  display: inline-block;
+  height: 0.7em;
+  max-width: 20em;
+  border-radius: 3px;
+  background: var(--gf-row-border);
+}
+
 .gf-cell.gf-align-right > .gf-cell-content {
   text-align: right;
 }
@@ -1366,6 +1375,29 @@ button.gf-header-label {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+}
+
+/* Says that rows in view could not be loaded. It lies over the last rows, clear of the scrollbar. */
+.gf-load-failed {
+  position: absolute;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin-bottom: 24px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--gf-border);
+  border-radius: var(--gf-radius-popover);
+  background: var(--gf-popover-bg);
+  box-shadow: var(--gf-shadow);
+  transform: translateX(-50%);
+}
+
+.gf-load-failed > .gf-button {
+  flex: none;
 }
 
 .gf-spinner {

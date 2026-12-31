@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { toNumber } from './demo-page';
 
 /* The smaller grids of the demo. The big one, of people, is in grid.spec.ts. */
@@ -7,7 +7,7 @@ test('the demo offers its grids by name', async ({ page }) => {
   await page.goto('/demo/');
   const grids = page.getByRole('navigation', { name: 'Demo grids' });
   await expect(grids.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
-  for (const name of ['Budget', 'Weather', 'Recipes']) {
+  for (const name of ['Budget', 'Weather', 'Recipes', 'Library']) {
     await grids.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByRole('grid', { name, exact: true })).toBeVisible();
@@ -68,4 +68,71 @@ test('a recipe opens with a grid of its own', async ({ page }) => {
   await expect(row).toContainText('Chicken pie');
   await row.getByRole('button').first().click();
   await expect(page.getByRole('grid', { name: 'Ingredients for Chicken pie' })).toContainText('Puff pastry');
+});
+
+test.describe('the library, whose rows come from a server', () => {
+  const open = async (page: Page) => {
+    await page.goto('/demo/library/');
+    const grid = page.getByRole('grid', { name: 'Library' });
+    const cell = (row: number, colId: string) => grid.locator(`[data-row-index="${row}"] [data-col-id="${colId}"]`).first();
+    await expect(cell(0, 'title')).toContainText('The ');
+    await expect(grid).toHaveAttribute('aria-rowcount', '1000001');
+    return { grid, cell };
+  };
+
+  test('fetches the rows it is scrolled to, and only those', async ({ page }) => {
+    const { grid, cell } = await open(page);
+    await cell(0, 'title').click();
+    await page.keyboard.press('Control+End');
+    await expect(cell(999_999, 'title')).toContainText('The ');
+    await expect(grid).not.toHaveAttribute('aria-busy', 'true');
+    const fetched = toNumber((await page.locator('.fetched strong').first().textContent())!);
+    expect(fetched).toBeLessThanOrEqual(1_000);
+  });
+
+  test('keeps the keyboard in a cell while its row loads', async ({ page }) => {
+    const { cell } = await open(page);
+    await page.locator('summary', { hasText: 'Options' }).click();
+    await page.getByLabel('Answer time of the server').selectOption('1500');
+    await cell(0, 'title').click();
+    await page.keyboard.press('Control+ArrowDown');
+    await expect(cell(999_999, 'title')).toBeFocused();
+    await expect(cell(999_999, 'title').locator('.gf-skeleton')).toBeVisible();
+    await expect(cell(999_999, 'title')).toContainText('The ');
+    await expect(cell(999_999, 'title')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(cell(999_998, 'title')).toBeFocused();
+  });
+
+  test('has the server sort, filter and search', async ({ page }) => {
+    const { grid, cell } = await open(page);
+    const year = grid.getByRole('columnheader').filter({ hasText: 'Year' });
+    await year.getByRole('button', { name: 'Year', exact: true }).click();
+    await expect(cell(0, 'year')).toHaveText('1900');
+    await page.getByLabel('Search every column').fill('lighthouse nakamura');
+    await expect(cell(0, 'author')).toContainText('Nakamura');
+    await expect(cell(0, 'title')).toContainText('Lighthouse');
+    const found = Number(await grid.getAttribute('aria-rowcount')) - 1;
+    expect(found).toBeGreaterThan(10);
+    expect(found).toBeLessThan(5_000);
+    await page.getByLabel('Search every column').fill('no such book');
+    await expect(page.getByText('No rows match the filters')).toBeVisible();
+  });
+
+  test('says when rows cannot be loaded, and tries again', async ({ page }) => {
+    const { grid, cell } = await open(page);
+    await page.locator('summary', { hasText: 'Options' }).click();
+    await page.getByLabel('Lose the connection').check();
+    await cell(0, 'title').click();
+    await page.keyboard.press('Control+End');
+    const alert = page.getByRole('alert').filter({ hasText: 'could not be loaded' });
+    await expect(alert).toBeVisible();
+
+    await page.locator('summary', { hasText: 'Options' }).click();
+    await page.getByLabel('Lose the connection').uncheck();
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect(cell(999_999, 'title')).toContainText('The ');
+    await expect(alert).toHaveCount(0);
+    await expect(grid).toBeVisible();
+  });
 });

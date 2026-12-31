@@ -157,4 +157,28 @@ describe('DataGrid on the server', () => {
     expect(html).toContain('aria-label="More for Price"');
     expect(html).toContain('<nav class="gf-pagination" aria-label="Leaves">');
   });
+
+  it('draws the places of rows that are still to load, and calls nothing with them', () => {
+    const never = () => {
+      throw new Error('Called for a row without data');
+    };
+    const html = renderToString(
+      <DataGrid
+        columnDefs={[
+          { field: 'name', cellRenderer: never, cellClass: never, tooltipValueGetter: never },
+          { field: 'price', valueFormatter: never, valueGetter: never, cellStyle: never },
+        ]}
+        loadRows={never}
+        getRowClass={never}
+        getRowStyle={never}
+        isRowSelectable={never}
+        rowSelection={{ mode: 'multiple' }}
+        rowClassRules={{ never }}
+      />
+    );
+    expect(html).toContain('gf-skeleton');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain('aria-rowcount="-1"');
+    expect(html).toContain('aria-label="Loading…"');
+  });
 });

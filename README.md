@@ -12,7 +12,7 @@ no runtime dependencies besides React.
 you can try in the page, and a reference of every option and method.
 **[Try the live demo](https://hammad2914.github.io/gridfold/demo/)** with 100,000 rows, in your browser.
 
-> **Status: 0.2, early.** The API may still change before 1.0.
+> **Status: 0.3, early.** The API may still change before 1.0.
 
 ```tsx
 import { DataGrid, type ColDef } from '@gridfold/react';
@@ -38,7 +38,7 @@ export function People({ people }: { people: Person[] }) {
 
 | Area | Features |
 | --- | --- |
-| Rows | Row and column virtualization (the demo runs up to 1,000,000 rows), per-row heights, pagination, rows pinned to the top or bottom, a total row |
+| Rows | Row and column virtualization (the demo runs up to 1,000,000 rows), per-row heights, pagination, rows fetched from a server as they come into view, rows pinned to the top or bottom, a total row |
 | Columns | Resize, drag to reorder, pin left or right, hide and show, column chooser, fit to content, flex widths, multi-level header groups, column types, column spanning |
 | Sorting | Click to sort, Shift-click for several columns, custom comparators |
 | Filtering | Text, number, date and value-list (set) filters, filter boxes under the headers, quick search across columns, external and custom filters |
@@ -176,6 +176,7 @@ function Rating({ value, onValueChange, stopEditing }: CellEditorProps<Person, n
 | Prop | What it does |
 | --- | --- |
 | `rowData`, `getRowId` | The rows, and a stable id for each. Give `getRowId` whenever rows can change, so selection and open groups survive |
+| `loadRows`, `loadBlockSize`, `maxLoadedBlocks` | In place of `rowData`: a function that fetches rows as they come into view, for a list too long to download. Your server sorts and filters |
 | `defaultColDef`, `columnTypes`, `autoGroupColumnDef` | Shared column options |
 | `rowHeight`, `headerHeight`, `groupHeaderHeight`, `floatingFilterHeight`, `getRowHeight` | Sizes |
 | `rowSelection` | `'single'`, `'multiple'`, or `{ mode, checkboxes, headerCheckbox, selectAll, enableClickSelection }` |
@@ -296,7 +297,7 @@ GridFold is its own code base and is **not a drop-in replacement**. The differen
 These are planned and open for contribution:
 
 - Row spanning
-- A server-side row model and infinite loading, for data that does not fit in the browser
+- Grouping, totals and detail rows for rows fetched in parts from a server
 - Tree data and pivoting
 - Excel export, and your own items in the right-click menu
 - Repeating several rows or carrying on a series from the keyboard (Ctrl+D copies one row down)

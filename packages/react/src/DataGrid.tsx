@@ -466,6 +466,12 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
     return () => store.setViewBridge({});
   }, [store]);
 
+  // Tells the store which rows are drawn, so it can load the ones it does not have.
+  useEffect(() => {
+    store.setVisibleRows(range.rowStart, range.rowEnd);
+  });
+  useEffect(() => () => store.stopLoading(), [store]);
+
   const readyFired = useRef(false);
   useEffect(() => {
     if (readyFired.current) return;
@@ -732,6 +738,9 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
 
   const totalRows = store.getTotalRowCount();
   const shownRows = layout.count;
+  const loadStatus = store.getLoadStatus();
+  // Rows loaded in parts are counted after the filters, so there none may mean none that match.
+  const filteredOut = totalRows > 0 || (!!options.loadRows && store.isAnyFilterPresent());
   let overlay: ReactElement | null = null;
   if (options.loading) {
     overlay = (
@@ -748,7 +757,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
     overlay = (
       <div className="gf-overlay" role="status" style={{ top: metrics.total + topHeight, bottom: bottomHeight }}>
         {noRowsOverlay ?? (
-          <span className="gf-overlay-message">{totalRows === 0 ? text.noRows : text.noMatchingRows}</span>
+          <span className="gf-overlay-message">{filteredOut ? text.noMatchingRows : text.noRows}</span>
         )}
       </div>
     );
@@ -773,7 +782,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
         data-gf-theme={theme}
         style={style}
       >
-        {options.showGroupBar && <GroupBar store={store} />}
+        {options.showGroupBar && !options.loadRows && <GroupBar store={store} />}
         <div className="gf-main">
           <div
             ref={viewportRef}
@@ -781,10 +790,10 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
             role="grid"
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
-            aria-rowcount={headerRowCount + pinnedCount + shownRows}
+            aria-rowcount={store.isRowCountKnown() ? headerRowCount + pinnedCount + shownRows : -1}
             aria-colcount={displayed.all.length}
             aria-multiselectable={selection ? selection.mode === 'multiple' : undefined}
-            aria-busy={options.loading ? true : undefined}
+            aria-busy={options.loading || loadStatus === 'loading' ? true : undefined}
             // The rows change place in the element here, and the browser must not scroll after them.
             style={scrollMap.scaled ? { overflowAnchor: 'none' } : undefined}
             tabIndex={focus && focus.rowIndex < shownRows ? -1 : 0}
@@ -855,6 +864,22 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
             </div>
           </div>
           {overlay}
+          {loadStatus === 'failed' && (
+            <div className="gf-load-failed" role="alert" style={{ bottom: bottomHeight }}>
+              <span>{text.loadFailed}</span>
+              <button
+                type="button"
+                className="gf-button"
+                onClick={() => {
+                  store.retryLoadRows();
+                  // The button goes away, and focus must not go with it.
+                  viewportRef.current?.focus({ preventScroll: true });
+                }}
+              >
+                {text.tryAgain}
+              </button>
+            </div>
+          )}
         </div>
         {statusBar && <StatusBar store={store} />}
         {options.pagination && <Pagination store={store} />}

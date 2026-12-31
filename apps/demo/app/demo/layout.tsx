@@ -7,6 +7,7 @@ const GRIDS = [
   { href: '/demo/budget/', name: 'Budget' },
   { href: '/demo/weather/', name: 'Weather' },
   { href: '/demo/recipes/', name: 'Recipes' },
+  { href: '/demo/library/', name: 'Library' },
 ];
 
 /** The demo: several grids that show different things, one page each, so each can be linked to. */
