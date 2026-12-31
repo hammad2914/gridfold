@@ -86,7 +86,8 @@ test('reaches every one of 1,000,000 rows', async ({ page }) => {
   expect(await view()).toEqual(moved);
 
   // Far fewer rows still fill the view.
-  await page.getByRole('combobox', { name: 'Rows', exact: true }).selectOption('1000');
+  await page.getByRole('combobox', { name: 'Rows', exact: true }).click();
+  await page.getByRole('option', { name: '1,000', exact: true }).click();
   await expect(demo.status).toContainText('1,000');
   await expect.poll(async () => (await view()).full).toBe(true);
 });
@@ -275,7 +276,8 @@ test('opens and closes a detail row from the keyboard', async ({ page }) => {
 test('groups rows and opens a group', async ({ page }) => {
   await demo.open();
 
-  await page.getByRole('combobox', { name: 'Group rows by' }).selectOption('department');
+  await page.getByRole('combobox', { name: 'Group by' }).click();
+  await page.getByRole('option', { name: 'Department', exact: true }).click();
   const first = demo.row(0);
   await expect(first).toHaveAttribute('aria-expanded', 'false');
   await expect(first).toContainText('Customer support');

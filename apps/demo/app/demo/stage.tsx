@@ -19,7 +19,7 @@ export function Stage({
           <h1>{title}</h1>
           <p>{text}</p>
         </div>
-        {controls ? <div className="toolbar">{controls}</div> : null}
+        <div className="toolbar">{controls}</div>
       </header>
       <div className="sheet">{children}</div>
     </main>

@@ -68,8 +68,8 @@ export function Recipes() {
       title="Recipes"
       text="Open a row with the arrow beside its name. Under it is anything you like: here, a second grid and the steps."
       controls={
-        <label className="field field-grow">
-          <span>Search every column</span>
+        <label className="grid-search">
+          <span className="visually-hidden">Search every column</span>
           <input type="search" value={search} placeholder="Soup, Italy, easy…" onChange={(e) => setSearch(e.target.value)} />
         </label>
       }

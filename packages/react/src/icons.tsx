@@ -47,6 +47,25 @@ export const ChevronLeftIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const ChevronDownIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 6.25 8 10.25 12 6.25" />
+  </Icon>
+);
+
+export const CheckIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m3.25 8.5 3.25 3.25 6.25-7" />
+  </Icon>
+);
+
+export const CalendarIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="2.500" y="3.500" width="11" height="10" rx="1.500" />
+    <path d="M2.500 6.750h11M5.500 2v2.500M10.500 2v2.500" />
+  </Icon>
+);
+
 export const FirstIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M11.5 3.5 7 8l4.5 4.5M4.5 3.5v9" />

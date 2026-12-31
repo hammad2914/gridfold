@@ -1,6 +1,7 @@
 import { formatText, type GridStore } from '@gridfold/core';
 import type { ReactElement, ReactNode } from 'react';
 import { formatCount } from './context';
+import { Dropdown } from './controls';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, FirstIcon, GroupIcon, LastIcon } from './icons';
 
 /** The columns rows are grouped by, each with a button to stop grouping by it. */
@@ -90,20 +91,16 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
 
   return (
     <nav className="gf-pagination" aria-label={text.pagination}>
-      <label className="gf-page-size">
-        <span>{text.rowsPerPage}</span>
-        <select
-          className="gf-input gf-select"
-          value={pageSize}
-          onChange={(e) => store.setPageSize(Number(e.target.value))}
-        >
-          {sizes.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-      </label>
+      <span className="gf-page-size">
+        <span aria-hidden="true">{text.rowsPerPage}</span>
+        <Dropdown
+          className="gf-input"
+          label={text.rowsPerPage}
+          labels={sizes.map(String)}
+          index={sizes.indexOf(pageSize)}
+          onPick={(i) => store.setPageSize(sizes[i]!)}
+        />
+      </span>
       <span className="gf-page-range" aria-live="polite">
         {formatText(text.pageRange, { from: formatCount(from), to: formatCount(to), total: formatCount(total) })}
       </span>

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { cx, useGrid, useIsomorphicLayoutEffect } from './context';
 
@@ -7,9 +15,14 @@ interface PopoverProps {
   anchor: HTMLElement;
   /** Opens the popover at this place in the window. It then closes on a scroll, which would move it off its cell. */
   point?: { x: number; y: number };
-  onClose: () => void;
+  onClose: (reason?: 'escape') => void;
   label: string;
-  role?: 'dialog' | 'menu';
+  role?: 'dialog' | 'menu' | 'listbox';
+  id?: string;
+  /** Whether focus moves into the popover when it opens. */
+  focus?: boolean;
+  /** Set when a control inside the grid or another popover opens this one. Its events then stay its own. */
+  nested?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -22,6 +35,23 @@ interface Placement {
 
 const GAP = 4;
 const MARGIN = 8;
+
+/** The popovers that are open, each one opened from the one before it or from the grid. */
+const openPopovers: { readonly current: HTMLElement | null }[] = [];
+
+function stop(event: SyntheticEvent) {
+  event.stopPropagation();
+}
+
+/** A portal hands its events to the component that drew it: here a cell or a header, which would act on them. */
+const OWN_EVENTS = {
+  onPointerDown: stop,
+  onMouseDown: stop,
+  onClick: stop,
+  onDoubleClick: stop,
+  onContextMenu: stop,
+  onKeyDown: stop,
+};
 
 /** Copies the custom properties of an inline style, so a popover outside the grid keeps its theme. */
 function customProperties(style: CSSProperties | undefined): CSSProperties | undefined {
@@ -41,7 +71,18 @@ function customProperties(style: CSSProperties | undefined): CSSProperties | und
  * A floating panel anchored to an element. It is portalled to the body so that no scrolling or
  * clipping ancestor of the grid can cut it off, and closes on Escape or a press outside it.
  */
-export function Popover({ anchor, point, onClose, label, role = 'dialog', className, children }: PopoverProps) {
+export function Popover({
+  anchor,
+  point,
+  onClose,
+  label,
+  role = 'dialog',
+  id,
+  focus = true,
+  nested = false,
+  className,
+  children,
+}: PopoverProps) {
   const grid = useGrid();
   const ref = useRef<HTMLDivElement>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
@@ -89,15 +130,26 @@ export function Popover({ anchor, point, onClose, label, role = 'dialog', classN
   });
 
   useEffect(() => {
+    openPopovers.push(ref);
+    return () => {
+      openPopovers.splice(openPopovers.indexOf(ref), 1);
+    };
+  }, []);
+
+  useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
+      // A press in a list or calendar opened from this popover is a press inside it.
+      if (openPopovers.slice(openPopovers.indexOf(ref) + 1).some((other) => other.current?.contains(target))) return;
       if (ref.current?.contains(target) || (!point && anchor.contains(target))) return;
       onClose();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      // Escape closes one popover at a time, the last one opened first.
+      if (event.key !== 'Escape' || openPopovers[openPopovers.length - 1] !== ref) return;
       event.stopPropagation();
-      onClose();
+      event.stopImmediatePropagation();
+      onClose('escape');
       // A header cell is not focusable itself; its label is.
       const target = anchor.matches("button, input, [tabindex]")
         ? anchor
@@ -124,7 +176,7 @@ export function Popover({ anchor, point, onClose, label, role = 'dialog', classN
   // element cannot take focus.
   const placed = placement !== null;
   useEffect(() => {
-    if (!placed) return;
+    if (!placed || !focus) return;
     // A panel can name where focus belongs. Without that it goes to the first control.
     const first =
       ref.current?.querySelector<HTMLElement>('[data-autofocus]') ??
@@ -132,7 +184,7 @@ export function Popover({ anchor, point, onClose, label, role = 'dialog', classN
         'input:not([type="checkbox"]), select, [role="menuitem"], [role="menuitemradio"], button'
       );
     (first ?? ref.current)?.focus({ preventScroll: true });
-  }, [placed]);
+  }, [placed, focus]);
 
   if (typeof document === 'undefined') return null;
 
@@ -141,9 +193,11 @@ export function Popover({ anchor, point, onClose, label, role = 'dialog', classN
       className={cx('gf-popover-root', `gf-density-${grid.density}`, grid.className)}
       data-gf-theme={grid.theme}
       style={fontFamily ? { ...customProperties(grid.style), fontFamily } : customProperties(grid.style)}
+      {...(nested ? OWN_EVENTS : null)}
     >
       <div
         ref={ref}
+        id={id}
         className={cx('gf-popover', className)}
         role={role}
         aria-label={label}
@@ -152,6 +206,7 @@ export function Popover({ anchor, point, onClose, label, role = 'dialog', classN
           left: placement?.left ?? 0,
           top: placement?.top ?? 0,
           maxHeight: placement?.maxHeight,
+          minWidth: role === 'listbox' ? anchor.offsetWidth : undefined,
           visibility: placement ? 'visible' : 'hidden',
         }}
       >

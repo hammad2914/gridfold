@@ -13,7 +13,8 @@ export class DemoPage {
   /** Opens the demo. 1,000 rows keep the tests quick; the larger sets are for what only shows with many. */
   async open(rows: 1_000 | 100_000 | 1_000_000 = 1_000): Promise<void> {
     await this.page.goto('/demo/');
-    await this.page.getByRole('combobox', { name: 'Rows', exact: true }).selectOption(String(rows));
+    await this.page.getByRole('combobox', { name: 'Rows', exact: true }).click();
+    await this.page.getByRole('option', { name: rows.toLocaleString('en-US'), exact: true }).click();
     await expect(this.status).toContainText(rows.toLocaleString('en-US'));
   }
 

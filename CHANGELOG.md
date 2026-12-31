@@ -5,6 +5,11 @@ same version. Before 1.0, a minor version (0.x) may change the API.
 
 ## 0.3.0 (2026-12-31)
 
+- Dates are picked from the grid's own calendar, in filters and in cells, and typed as `2024-03-05`. It
+  shows months and years at a glance, works from the keyboard, and names days and months in the language of
+  `localeText.calendarLanguage`. Dropdowns are the grid's own too. Both follow the theme, and look the same
+  in every browser.
+- The demo leaves more room for the grid on a laptop.
 - Rows from a server: with `loadRows` the grid fetches rows as they come into view, so a list of any
   length can be shown without downloading it. Sorting, filters, the quick filter and pages are handed to
   your function. Rows that fail to load can be tried again.

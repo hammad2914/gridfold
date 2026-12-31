@@ -20,6 +20,16 @@ export {
   type ResolvedColumn,
   type ResolvedColumns,
 } from './columns';
+export {
+  addDays,
+  addMonths,
+  calendarRows,
+  isSameCalendarCell,
+  moveInCalendar,
+  parseDateKey,
+  type CalendarCell,
+  type CalendarView,
+} from './calendar';
 export { parseTsv, toCsv, toTsv } from './text';
 export {
   clamp,

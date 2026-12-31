@@ -36,8 +36,8 @@ The editor follows the column's [kind of value](/docs/columns/#kinds). Or choose
 | --- | --- |
 | `'text'` | A text box |
 | `'number'` | A number box |
-| `'date'` | The browser's date picker |
-| `'select'` | A list of the choices in `cellEditorParams.values` |
+| `'date'` | A box to type a date in, with a calendar to pick one from |
+| `'select'` | A list of the choices in `cellEditorParams.values`. Typing goes to the first match |
 | `'checkbox'` | A checkbox, changed with a click or <kbd>Space</kbd> without opening an editor |
 | `'largeText'` | A box of several lines. <kbd>Shift</kbd> <kbd>Enter</kbd> adds a line |
 

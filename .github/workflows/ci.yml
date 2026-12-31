@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # A trial branch gets the same checks, so main only takes a commit that has passed them.
+    branches: [main, 'trial/**']
   pull_request:
 
 permissions:

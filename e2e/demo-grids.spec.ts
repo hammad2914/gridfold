@@ -93,7 +93,8 @@ test.describe('the library, whose rows come from a server', () => {
   test('keeps the keyboard in a cell while its row loads', async ({ page }) => {
     const { cell } = await open(page);
     await page.locator('summary', { hasText: 'Options' }).click();
-    await page.getByLabel('Answer time of the server').selectOption('1500');
+    await page.getByRole('combobox', { name: 'Answer time of the server' }).click();
+    await page.getByRole('option', { name: 'Slow, 1.5 seconds' }).click();
     await cell(0, 'title').click();
     await page.keyboard.press('Control+ArrowDown');
     await expect(cell(999_999, 'title')).toBeFocused();

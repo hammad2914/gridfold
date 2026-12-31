@@ -14,6 +14,7 @@ import {
 } from '@gridfold/core';
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
 import { cx, formatCount, useStoreVersion } from './context';
+import { DateField, Dropdown } from './controls';
 import { SearchIcon } from './icons';
 
 export type FilterKind = BuiltInFilter | 'custom';
@@ -154,47 +155,53 @@ function ConditionFilter({ store, column, kind }: { store: GridStore; column: Co
 
   const first = draft.conditions[0];
   const firstComplete = toModel({ ...draft, conditions: [first, emptyCondition(kind)] }, kind) !== null;
-  const inputType = kind === 'date' ? 'date' : 'text';
+
+  const renderValue = (index: 0 | 1, part: 'a' | 'b', label: string, placeholder: string): ReactElement => {
+    const value = draft.conditions[index][part];
+    const set = (next: string, immediate = false) =>
+      setCondition(index, part === 'a' ? { a: next } : { b: next }, immediate);
+    const isFirst = index === 0 && part === 'a';
+    if (kind === 'date') {
+      return (
+        <DateField
+          className="gf-input"
+          autoFocusInPanel={isFirst}
+          label={label}
+          placeholder={text.datePlaceholder}
+          value={value}
+          onChange={set}
+        />
+      );
+    }
+    return (
+      <input
+        className="gf-input"
+        type="text"
+        inputMode={kind === 'number' ? 'decimal' : undefined}
+        data-autofocus={isFirst ? '' : undefined}
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+      />
+    );
+  };
 
   const renderCondition = (index: 0 | 1): ReactElement => {
     const condition = draft.conditions[index];
     return (
       <div className="gf-filter-condition">
-        <select
-          className="gf-input gf-select"
-          aria-label={text.filterCondition}
-          value={condition.type}
-          onChange={(e) => setCondition(index, { type: e.target.value }, true)}
-        >
-          {TYPES[kind].map((type) => (
-            <option key={type} value={type}>
-              {text[type]}
-            </option>
-          ))}
-        </select>
-        {needsValue(condition.type) && (
-          <input
-            className="gf-input"
-            type={inputType}
-            inputMode={kind === 'number' ? 'decimal' : undefined}
-            data-autofocus={index === 0 ? '' : undefined}
-            aria-label={condition.type === 'inRange' ? text.from : text.filterValue}
-            placeholder={condition.type === 'inRange' ? text.from : text.filterPlaceholder}
-            value={condition.a}
-            onChange={(e) => setCondition(index, { a: e.target.value })}
-          />
-        )}
-        {condition.type === 'inRange' && (
-          <input
-            className="gf-input"
-            type={inputType}
-            inputMode={kind === 'number' ? 'decimal' : undefined}
-            aria-label={text.to}
-            placeholder={text.to}
-            value={condition.b}
-            onChange={(e) => setCondition(index, { b: e.target.value })}
-          />
-        )}
+        <Dropdown
+          className="gf-input"
+          label={text.filterCondition}
+          labels={TYPES[kind].map((type) => text[type])}
+          index={TYPES[kind].indexOf(condition.type as keyof LocaleText)}
+          onPick={(i) => setCondition(index, { type: TYPES[kind][i]! }, true)}
+        />
+        {condition.type === 'inRange'
+          ? renderValue(index, 'a', text.from, text.from)
+          : needsValue(condition.type) && renderValue(index, 'a', text.filterValue, text.filterPlaceholder)}
+        {condition.type === 'inRange' && renderValue(index, 'b', text.to, text.to)}
       </div>
     );
   };
@@ -206,14 +213,14 @@ function ConditionFilter({ store, column, kind }: { store: GridStore; column: Co
         <>
           <div className="gf-filter-join" role="radiogroup" aria-label={text.joinConditions}>
             {(['AND', 'OR'] as const).map((operator) => (
-              <label key={operator} className="gf-radio">
+              <label key={operator} className="gf-choice">
                 <input
                   type="radio"
                   name={`${id}-join`}
                   checked={draft.operator === operator}
                   onChange={() => update({ ...draft, operator }, true)}
                 />
-                {operator === 'AND' ? text.and : text.or}
+                <span>{operator === 'AND' ? text.and : text.or}</span>
               </label>
             ))}
           </div>
@@ -445,10 +452,30 @@ function FloatingInput({ store, column, kind }: { store: GridStore; column: Colu
     if (!focused.current) setValue(fromModel);
   }, [fromModel]);
 
+  const change = (next: string, immediate = false) => {
+    setValue(next);
+    debounce(() => {
+      // A number that cannot be read yet leaves the current filter alone.
+      const nextModel = floatingModel(next, kind, store.getColumnFilter(column.colId));
+      if (nextModel === null && next.trim() !== '') return;
+      store.setColumnFilter(column.colId, nextModel);
+    }, immediate);
+  };
+
+  if (kind === 'date') {
+    return (
+      <DateField
+        className="gf-input gf-floating-input"
+        label={formatText(text.filterFor, { column: column.headerName })}
+        value={value}
+        onChange={change}
+      />
+    );
+  }
   return (
     <input
       className="gf-input gf-floating-input"
-      type={kind === 'date' ? 'date' : 'text'}
+      type="text"
       inputMode={kind === 'number' ? 'decimal' : undefined}
       aria-label={formatText(text.filterFor, { column: column.headerName })}
       title={kind === 'number' ? text.numberFilterHint : undefined}
@@ -459,16 +486,7 @@ function FloatingInput({ store, column, kind }: { store: GridStore; column: Colu
       onBlur={() => {
         focused.current = false;
       }}
-      onChange={(e) => {
-        const next = e.target.value;
-        setValue(next);
-        debounce(() => {
-          // A number that cannot be read yet leaves the current filter alone.
-          const nextModel = floatingModel(next, kind, store.getColumnFilter(column.colId));
-          if (nextModel === null && next.trim() !== '') return;
-          store.setColumnFilter(column.colId, nextModel);
-        });
-      }}
+      onChange={(e) => change(e.target.value)}
     />
   );
 }

@@ -27,6 +27,7 @@ import {
 } from './data';
 import { Options } from './options';
 import { Stage } from './stage';
+import { Select } from '../site/select';
 
 /* ------------------------------------------------------------------ */
 /* Cells drawn by the demo                                             */
@@ -188,7 +189,7 @@ const GROUP_CHOICES: { value: string; label: string }[] = [
   { value: 'country,city', label: 'Country, then city' },
 ];
 
-const ROW_CHOICES = [1_000, 10_000, 100_000, 1_000_000];
+const ROW_CHOICES = [1_000, 10_000, 100_000, 1_000_000].map((value) => ({ value, label: formatWhole(value) }));
 const DENSITIES: { value: GridDensity; label: string }[] = [
   { value: 'compact', label: 'Compact' },
   { value: 'standard', label: 'Standard' },
@@ -269,8 +270,8 @@ export function People() {
       }
       controls={
         <>
-          <label className="field field-grow">
-            <span>Search every column</span>
+          <label className="grid-search">
+            <span className="visually-hidden">Search every column</span>
             <input
               type="search"
               value={search}
@@ -278,29 +279,14 @@ export function People() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          <label className="field">
-            <span>Group rows by</span>
-            <select
-              value={groupBy}
-              onChange={(e) => api.current?.setRowGroupColumns(e.target.value ? e.target.value.split(',') : [])}
-            >
-              {groupChoices.map((choice) => (
-                <option key={choice.value} value={choice.value}>
-                  {choice.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Rows</span>
-            <select value={rowCount} onChange={(e) => setRowCount(Number(e.target.value))}>
-              {ROW_CHOICES.map((count) => (
-                <option key={count} value={count}>
-                  {formatWhole(count)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            labelInside
+            label="Group by"
+            value={groupBy}
+            choices={groupChoices}
+            onChange={(columns) => api.current?.setRowGroupColumns(columns ? columns.split(',') : [])}
+          />
+          <Select labelInside label="Rows" value={rowCount} choices={ROW_CHOICES} onChange={setRowCount} />
           <Options>
             <Segmented legend="Row height" name="density" value={density} choices={DENSITIES} onChange={setDensity} />
             <label className="check">
@@ -335,7 +321,7 @@ export function People() {
         contextMenu
         totalRow
         pinnedTopRows={pinnedPeople}
-        showGroupBar
+        showGroupBar={groupBy !== ''}
         statusBar
         masterDetail
         detailRenderer={Projects}

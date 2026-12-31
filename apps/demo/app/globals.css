@@ -962,6 +962,14 @@ pre {
   font: inherit;
 }
 
+.example-body :where(select):not(.gf-grid *) {
+  padding-inline-end: 1.875rem;
+  appearance: none;
+  background: var(--sheet)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237a8199' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.25 8 10.25 12 6.25'/%3E%3C/svg%3E")
+    right 0.5rem center / 1rem no-repeat;
+}
+
 .example-body :where(button, select):not(.gf-grid *) {
   cursor: pointer;
 }

@@ -73,6 +73,20 @@ export interface LocaleText {
   selectedCount: string;
   allValues: string;
 
+  // date picker
+  /** Shown in an empty date box: how to type a date. */
+  datePlaceholder: string;
+  /** The button in a date box that opens the calendar, and the calendar itself. */
+  chooseDate: string;
+  previous: string;
+  next: string;
+  today: string;
+  clearDate: string;
+  /** The language the calendar names its months and days in, as a language tag: `en`, `de`, `pt-BR`. */
+  calendarLanguage: string;
+  /** The day a week starts with in the calendar: `0` is Sunday, `1` is Monday, and so on to `6`. */
+  calendarFirstDay: string;
+
   // menu of a cell
   cellMenu: string;
   cut: string;
@@ -182,6 +196,15 @@ export const defaultLocaleText: LocaleText = {
   noValues: 'No values',
   selectedCount: '{count} selected',
   allValues: 'All',
+
+  datePlaceholder: 'yyyy-mm-dd',
+  chooseDate: 'Choose a date',
+  previous: 'Previous',
+  next: 'Next',
+  today: 'Today',
+  clearDate: 'Clear',
+  calendarLanguage: 'en',
+  calendarFirstDay: '1',
 
   cellMenu: 'Cell menu',
   cut: 'Cut',

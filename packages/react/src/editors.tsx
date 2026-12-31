@@ -2,12 +2,14 @@ import { toDateKey, type ColDef, type Column, type GridStore, type ResolvedColum
 import {
   useEffect,
   useRef,
+  useState,
   type ComponentType,
   type FocusEvent,
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
 import { useGrid } from './context';
+import { DateField, Dropdown } from './controls';
 import type { CellEditorProps } from './types';
 
 /** True for columns drawn as a checkbox, which toggle in place and never open an editor. */
@@ -29,7 +31,7 @@ function inferEditor(def: ColDef, value: unknown): string {
 }
 
 interface InputEditorProps {
-  kind: 'text' | 'number' | 'date' | 'largeText';
+  kind: 'text' | 'number' | 'largeText';
   initialText: string;
   /** Typed text that started the edit; the caret goes after it. */
   typed: boolean;
@@ -44,7 +46,6 @@ function InputEditor({ kind, initialText, typed, label, onValueChange }: InputEd
     const el = ref.current;
     if (!el) return;
     el.focus({ preventScroll: true });
-    if (kind === 'date') return;
     if (typed) {
       // The first keystroke is already the new value, so it must be written even if nothing follows.
       onValueChange(initialText);
@@ -67,7 +68,7 @@ function InputEditor({ kind, initialText, typed, label, onValueChange }: InputEd
   return (
     <input
       {...common}
-      type={kind === 'date' ? 'date' : 'text'}
+      type="text"
       inputMode={kind === 'number' ? 'decimal' : undefined}
       autoComplete="off"
       spellCheck={false}
@@ -89,50 +90,33 @@ function toOptions(values: unknown): Option[] {
   );
 }
 
-function SelectEditor({
-  options,
-  value,
+function DateEditor({
+  initialValue,
   label,
-  onPick,
+  onValueChange,
+  onDone,
 }: {
-  options: Option[];
-  value: unknown;
+  initialValue: string;
   label: string;
-  onPick: (value: unknown) => void;
+  onValueChange: (value: unknown) => void;
+  onDone: (cancel: boolean) => void;
 }) {
-  const ref = useRef<HTMLSelectElement>(null);
-  const index = options.findIndex((option) => option.value === value);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.focus({ preventScroll: true });
-    try {
-      // Opens the list straight away where the browser allows it.
-      (el as HTMLSelectElement & { showPicker?: () => void }).showPicker?.();
-    } catch {
-      // Not allowed without a user gesture in some browsers; the list still opens on click.
-    }
-  }, []);
-
+  const text = useGrid().store.getLocaleText();
+  const [value, setValue] = useState(initialValue);
   return (
-    <select
-      ref={ref}
-      className="gf-editor-input gf-editor-select"
-      aria-label={label}
-      defaultValue={index === -1 ? '' : String(index)}
-      onChange={(e) => {
-        const option = options[Number(e.target.value)];
-        if (option) onPick(option.value);
+    <DateField
+      openAtOnce
+      className="gf-editor-input gf-editor-date"
+      label={label}
+      placeholder={text.datePlaceholder}
+      value={value}
+      onChange={(next, picked) => {
+        setValue(next);
+        onValueChange(next);
+        if (picked) onDone(false);
       }}
-    >
-      {index === -1 && <option value="" />}
-      {options.map((option, i) => (
-        <option key={i} value={String(i)}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+      onEscape={() => onDone(true)}
+    />
   );
 }
 
@@ -186,6 +170,8 @@ export function EditorHost({ store, resolved, column, node, rowIndex, initialKey
     if (store.getOption('stopEditingWhenCellsLoseFocus') === false) return;
     const next = event.relatedTarget as Node | null;
     if (next && wrapper.current?.contains(next)) return;
+    // The calendar of a date editor lies outside the cell, but belongs to it.
+    if (next instanceof Element && next.closest('.gf-popover-root')) return;
     const editing = store.getEditingCell();
     if (editing && editing.rowId === node.id && editing.colId === column.colId) store.stopEditing(false);
   };
@@ -210,21 +196,35 @@ export function EditorHost({ store, resolved, column, node, rowIndex, initialKey
       />
     );
   } else if (editor === 'select') {
+    const options = toOptions(def.cellEditorParams?.values);
     content = (
-      <SelectEditor
-        options={toOptions(def.cellEditorParams?.values)}
-        value={value}
+      <Dropdown
+        openAtOnce
+        className="gf-editor-input gf-editor-select"
+        labels={options.map((option) => option.label)}
+        index={options.findIndex((option) => option.value === value)}
         label={column.headerName}
-        onPick={(next) => {
-          store.setEditingValue(next);
+        initialSearch={initialKey ?? undefined}
+        onPick={(i) => {
+          store.setEditingValue(options[i]!.value);
           finish(false);
         }}
+        onEscape={() => finish(true)}
+      />
+    );
+  } else if (editor === 'date') {
+    content = (
+      <DateEditor
+        initialValue={toDateKey(value) ?? ''}
+        label={column.headerName}
+        onValueChange={(next) => store.setEditingValue(next)}
+        onDone={finish}
       />
     );
   } else {
-    const kind = editor === 'number' || editor === 'date' || editor === 'largeText' ? editor : 'text';
-    const typed = initialKey !== null && kind !== 'date';
-    const current = value == null ? '' : kind === 'date' ? (toDateKey(value) ?? '') : String(value);
+    const kind = editor === 'number' || editor === 'largeText' ? editor : 'text';
+    const typed = initialKey !== null;
+    const current = value == null ? '' : String(value);
     content = (
       <InputEditor
         kind={kind}

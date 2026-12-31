@@ -6,6 +6,7 @@ import { useDocsTheme } from '../../site/scheme';
 import { Options } from '../options';
 import { Stage } from '../stage';
 import { BOOK_COUNT, LANGUAGES, SUBJECTS, type Book, type BookAnswer, type BookQuestion } from './books';
+import { Select } from '../../site/select';
 
 // A fixed locale, so the server and the browser write the same text.
 const whole = new Intl.NumberFormat('en-US');
@@ -57,6 +58,12 @@ class BookServer {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const DELAYS = [
+  { value: 0, label: 'None' },
+  { value: 150, label: 'Quick, 0.15 seconds' },
+  { value: 1500, label: 'Slow, 1.5 seconds' },
+];
+
 export function Library() {
   const theme = useDocsTheme();
   const [search, setSearch] = useState('');
@@ -107,8 +114,8 @@ export function Library() {
       }
       controls={
         <>
-          <label className="field field-grow">
-            <span>Search every column</span>
+          <label className="grid-search">
+            <span className="visually-hidden">Search every column</span>
             <input
               type="search"
               value={search}
@@ -117,14 +124,10 @@ export function Library() {
             />
           </label>
           <Options>
-            <label className="field">
-              <span>Answer time of the server</span>
-              <select value={delay} onChange={(e) => setDelay(Number(e.target.value))}>
-                <option value={0}>None</option>
-                <option value={150}>Quick, 0.15 seconds</option>
-                <option value={1500}>Slow, 1.5 seconds</option>
-              </select>
-            </label>
+            <div className="field">
+              <span aria-hidden="true">Answer time of the server</span>
+              <Select label="Answer time of the server" value={delay} choices={DELAYS} onChange={setDelay} />
+            </div>
             <label className="check">
               <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
               Lose the connection
