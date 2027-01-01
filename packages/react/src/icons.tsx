@@ -23,6 +23,11 @@ function Icon({ children, ...props }: IconProps): ReactElement {
   );
 }
 
+/** An icon that points along the line, and so the other way when the grid runs from right to left. */
+function TurningIcon(props: IconProps): ReactElement {
+  return <Icon {...props} className="gf-icon gf-icon-turning" />;
+}
+
 export const ArrowUpIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M8 13V3M4 7l4-4 4 4" />
@@ -47,6 +52,18 @@ export const ChevronLeftIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const ForwardIcon = (p: IconProps) => (
+  <TurningIcon {...p}>
+    <path d="M6 3.5 10.5 8 6 12.5" />
+  </TurningIcon>
+);
+
+export const BackIcon = (p: IconProps) => (
+  <TurningIcon {...p}>
+    <path d="M10 3.5 5.5 8 10 12.5" />
+  </TurningIcon>
+);
+
 export const ChevronDownIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 6.25 8 10.25 12 6.25" />
@@ -67,15 +84,15 @@ export const CalendarIcon = (p: IconProps) => (
 );
 
 export const FirstIcon = (p: IconProps) => (
-  <Icon {...p}>
+  <TurningIcon {...p}>
     <path d="M11.5 3.5 7 8l4.5 4.5M4.5 3.5v9" />
-  </Icon>
+  </TurningIcon>
 );
 
 export const LastIcon = (p: IconProps) => (
-  <Icon {...p}>
+  <TurningIcon {...p}>
     <path d="M4.5 3.5 9 8l-4.5 4.5M11.5 3.5v9" />
-  </Icon>
+  </TurningIcon>
 );
 
 export const FilterIcon = (p: IconProps) => (
@@ -118,9 +135,9 @@ export const EyeOffIcon = (p: IconProps) => (
 );
 
 export const GroupIcon = (p: IconProps) => (
-  <Icon {...p}>
+  <TurningIcon {...p}>
     <path d="M2.5 4h7M5 8h8.500M5 12h8.500M2.500 4v8h2.500" />
-  </Icon>
+  </TurningIcon>
 );
 
 export const ResizeIcon = (p: IconProps) => (

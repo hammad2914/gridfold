@@ -101,14 +101,16 @@ export function Popover({
       return;
     }
     const a = point
-      ? { left: point.x, top: point.y, bottom: point.y }
+      ? { left: point.x, right: point.x, top: point.y, bottom: point.y }
       : anchor.getBoundingClientRect();
     const width = el.offsetWidth;
     const height = el.scrollHeight;
     const viewportWidth = document.documentElement.clientWidth;
     const viewportHeight = document.documentElement.clientHeight;
 
-    const left = Math.max(MARGIN, Math.min(a.left, viewportWidth - width - MARGIN));
+    // The edges where lines start are in line, and the panel stays inside the window.
+    const wanted = grid.rtl ? a.right - width : a.left;
+    const left = Math.max(MARGIN, Math.min(wanted, viewportWidth - width - MARGIN));
     const below = viewportHeight - a.bottom - GAP - MARGIN;
     const above = a.top - GAP - MARGIN;
     // Open downwards unless the panel only fits above.
@@ -122,7 +124,7 @@ export function Popover({
         ? current
         : next
     );
-  }, [anchor, point, onClose]);
+  }, [anchor, point, onClose, grid.rtl]);
 
   // Content can change size while open, so the position is checked after every render.
   useIsomorphicLayoutEffect(() => {
@@ -191,6 +193,7 @@ export function Popover({
   return createPortal(
     <div
       className={cx('gf-popover-root', `gf-density-${grid.density}`, grid.className)}
+      dir={grid.rtl ? 'rtl' : 'ltr'}
       data-gf-theme={grid.theme}
       style={fontFamily ? { ...customProperties(grid.style), fontFamily } : customProperties(grid.style)}
       {...(nested ? OWN_EVENTS : null)}

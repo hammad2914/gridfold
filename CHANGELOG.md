@@ -3,6 +3,15 @@
 What changed in each version of `@gridfold/core` and `@gridfold/react`. Both packages always carry the
 same version. Before 1.0, a minor version (0.x) may change the API.
 
+## Unreleased
+
+- Right-to-left layout: `rtl` turns the whole grid around for languages such as Arabic, Hebrew, Persian and
+  Urdu. Columns start from the right, and scrolling, the arrow keys, resizing, menus and the calendar follow.
+  Each text and number in it still reads in its own direction. The demo has a seventh grid, in Urdu, that shows it.
+- `pinned: true` is the side the grid starts from, so it follows `rtl`. `'left'` and `'right'` stay where they say.
+- A grid without `rtl` on a page that is itself right to left is now drawn from left to right, where its
+  columns and its scrolling used to disagree.
+
 ## 0.4.0 (2027-01-01)
 
 - Tall cells: with `spanRows` on a column, rows that follow each other with the same value share one cell,

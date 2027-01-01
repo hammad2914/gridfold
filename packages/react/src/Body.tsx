@@ -28,7 +28,8 @@ import {
   type RefObject,
 } from 'react';
 import { cx, formatCount } from './context';
-import { alignOf, EditorHost, isBooleanColumn } from './editors';
+import { sectionsOf } from './direction';
+import { alignClass, EditorHost, isBooleanColumn } from './editors';
 import { ChevronRightIcon } from './icons';
 import type { CellRendererProps, DetailRendererProps } from './types';
 
@@ -79,7 +80,7 @@ function parseSignature(signature: string): RangeSegment[] {
 }
 
 /** Classes for a cell inside a range (`range`), or inside the cells a fill would cover (`fill`). */
-function rangeClass(segments: RangeSegment[], colIndex: number, name: 'range' | 'fill'): string {
+function rangeClass(segments: RangeSegment[], colIndex: number, name: 'range' | 'fill', rtl: boolean): string {
   let inside = false;
   let top = false;
   let right = false;
@@ -90,8 +91,9 @@ function rangeClass(segments: RangeSegment[], colIndex: number, name: 'range' | 
     inside = true;
     if (s.top) top = true;
     if (s.bottom) bottom = true;
-    if (colIndex === s.left) left = true;
-    if (colIndex === s.right) right = true;
+    // A segment goes from its first column to its last, and the first one may be on the right.
+    if (colIndex === (rtl ? s.right : s.left)) left = true;
+    if (colIndex === (rtl ? s.left : s.right)) right = true;
   }
   if (!inside) return '';
   const edge = (on: boolean, side: string) => (on ? ` gf-${name}-${side}` : '');
@@ -110,6 +112,7 @@ interface CellProps {
   rowIndex: number;
   left: number;
   width: number;
+  rtl: boolean;
   focused: boolean;
   editing: boolean;
   editKey: string | null;
@@ -185,7 +188,7 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
   const editable = !!def.editable && node.kind === 'data' && store.isCellEditable(node, column.colId);
   let className = cx(
     'gf-cell',
-    `gf-align-${alignOf(column.def)}`,
+    alignClass(column.def, props.rtl),
     props.focused && 'gf-cell-focused',
     props.editing && 'gf-cell-editing',
     editable && 'gf-cell-editable',
@@ -202,7 +205,7 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
     }
   }
   const userStyle = typeof def.cellStyle === 'function' ? def.cellStyle(params) : def.cellStyle;
-  const style: CSSProperties = { left: props.left, width: props.width, ...(userStyle as CSSProperties | undefined) };
+  const style: CSSProperties = { insetInlineStart: props.left, width: props.width, ...(userStyle as CSSProperties | undefined) };
 
   let tooltip: string | undefined;
   if (def.tooltipValueGetter) tooltip = def.tooltipValueGetter(params);
@@ -272,7 +275,7 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
           <ChevronRightIcon />
         </button>
         <span className="gf-cell-content">
-          <span className="gf-group-key">{store.formatValue(resolved, node, value)}</span>
+          <span className="gf-group-key" dir="auto">{store.formatValue(resolved, node, value)}</span>
           <span className="gf-group-count">{formatCount(node.leafChildren ? node.leafChildren.length : 0)}</span>
         </span>
       </>
@@ -294,7 +297,14 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
           </button>
         )}
         {props.toggle === 1 && <span className="gf-indent" style={{ width: INDENT }} />}
-        <span className="gf-cell-content">{renderValue()}</span>
+        <span
+          className="gf-cell-content"
+          // Text goes by its first letter, and a number from left to right, or "-5" would read "5-".
+          // What a component draws keeps the direction of the grid.
+          dir={props.rtl && !(def.cellRenderer && node.kind === 'data') ? 'auto' : undefined}
+        >
+          {renderValue()}
+        </span>
       </>
     );
   }
@@ -438,11 +448,12 @@ const Row = memo(function Row(props: RowProps): ReactElement {
           rowIndex={rowIndex}
           left={column.left}
           width={width}
+          rtl={displayed.rtl}
           focused={props.focusedColId === column.colId}
           editing={props.editingColId === column.colId}
           editKey={props.editingColId === column.colId ? props.editKey : null}
-          rangeClass={rangeClass(segments, column.index, 'range')}
-          fillClass={rangeClass(fillSegments, column.index, 'fill')}
+          rangeClass={rangeClass(segments, column.index, 'range', displayed.rtl)}
+          fillClass={rangeClass(fillSegments, column.index, 'fill', displayed.rtl)}
           fillHandle={covered.some((c) => c.colId === props.fillHandleColId)}
           selectState={column.isSelection ? props.selectState : 0}
           expanded={column.isAutoGroup || toggle === 2 ? props.expanded : false}
@@ -498,19 +509,13 @@ const Row = memo(function Row(props: RowProps): ReactElement {
       data-row-index={rowIndex === -1 ? undefined : rowIndex}
       data-row-id={node.id}
     >
-      {displayed.left.length > 0 && (
-        <div className="gf-pinned gf-pinned-left" style={{ width: displayed.leftWidth }}>
-          {renderSection(displayed.left, 0, displayed.left.length - 1)}
+      {sectionsOf(displayed).map(({ side, columns, width, className: sectionClass }) => (
+        <div key={side ?? 'center'} className={sectionClass} style={{ width }}>
+          {side
+            ? renderSection(columns, 0, columns.length - 1)
+            : renderSection(columns, props.colStart, Math.min(props.colEnd, columns.length - 1))}
         </div>
-      )}
-      <div className="gf-center" style={{ width: displayed.centerWidth }}>
-        {renderSection(displayed.center, props.colStart, Math.min(props.colEnd, displayed.center.length - 1))}
-      </div>
-      {displayed.right.length > 0 && (
-        <div className="gf-pinned gf-pinned-right" style={{ width: displayed.rightWidth }}>
-          {renderSection(displayed.right, 0, displayed.right.length - 1)}
-        </div>
-      )}
+      ))}
     </div>
   );
 });
@@ -728,13 +733,13 @@ export function Body(props: BodyProps): ReactElement {
       const signature = list
         .filter((b) => b.top <= start && b.bottom >= end)
         .map((b) => `${b.left}-${b.right}${b.top === start ? 't' : ''}${b.bottom === end ? 'b' : ''};`);
-      return rangeClass(parseSignature(signature.join('')), column.index, name);
+      return rangeClass(parseSignature(signature.join('')), column.index, name, displayed.rtl);
     };
     return (
       <div
         key={column.colId}
         className={cx('gf-tall', allSelected && 'gf-tall-selected')}
-        style={{ top: top - rowTop, left: column.left, width: column.width, height }}
+        style={{ top: top - rowTop, insetInlineStart: column.left, width: column.width, height }}
       >
         <Cell
           store={store}
@@ -744,6 +749,7 @@ export function Body(props: BodyProps): ReactElement {
           rowIndex={start}
           left={0}
           width={column.width}
+          rtl={displayed.rtl}
           focused={!!focus && focus.colId === column.colId && holds(focus.rowIndex)}
           editing={isEditing}
           editKey={isEditing ? editing.initialKey : null}
@@ -768,10 +774,6 @@ export function Body(props: BodyProps): ReactElement {
     const places = Array.from(cells.values(), placeOf);
     const top = Math.min(...places.map((place) => place.top));
     const height = Math.max(...places.map((place) => place.top + place.height)) - top;
-    const section = (side: 'left' | 'right' | null) =>
-      Array.from(cells)
-        .filter(([column]) => column.pinned === side)
-        .map(([column, span]) => renderTallCell(column, span, top));
     return (
       <div
         key={`tall:${keyByPlace ? index : rows[index]!.id}`}
@@ -781,19 +783,13 @@ export function Body(props: BodyProps): ReactElement {
         data-row-index={index}
         style={{ top, height }}
       >
-        {displayed.left.length > 0 && (
-          <div className="gf-pinned gf-pinned-left" style={{ width: displayed.leftWidth }}>
-            {section('left')}
+        {sectionsOf(displayed).map(({ side, width, className }) => (
+          <div key={side ?? 'center'} className={className} style={{ width }}>
+            {Array.from(cells)
+              .filter(([column]) => column.pinned === side)
+              .map(([column, span]) => renderTallCell(column, span, top))}
           </div>
-        )}
-        <div className="gf-center" style={{ width: displayed.centerWidth }}>
-          {section(null)}
-        </div>
-        {displayed.right.length > 0 && (
-          <div className="gf-pinned gf-pinned-right" style={{ width: displayed.rightWidth }}>
-            {section('right')}
-          </div>
-        )}
+        ))}
       </div>
     );
   };
@@ -857,10 +853,11 @@ export function Body(props: BodyProps): ReactElement {
       const d = store.getDisplayedColumns();
       const edge = 24;
       const speed = 1.1 * elapsed;
-      // The part of the viewport that shows cells, without its scrollbars.
-      const right = rect.left + viewport.clientLeft + viewport.clientWidth;
+      // The part of the viewport that shows cells, without its scrollbars, which can be on either side.
+      const left = rect.left + viewport.clientLeft;
+      const right = left + viewport.clientWidth;
       const bottom = rect.top + viewport.clientTop + viewport.clientHeight - props.bottomInset;
-      const centerLeft = rect.left + d.leftWidth;
+      const centerLeft = left + d.leftWidth;
       const centerRight = right - d.rightWidth;
       if (origin.x < centerLeft) inCenter ||= x >= centerLeft + edge;
       else if (origin.x > centerRight) inCenter ||= x <= centerRight - edge;
@@ -884,7 +881,7 @@ export function Body(props: BodyProps): ReactElement {
       const scrolledX = viewport.scrollLeft !== scrollLeft;
       const px = scrolledX
         ? Math.min(Math.max(x, centerLeft + 2), centerRight - 2)
-        : Math.min(Math.max(x, rect.left + 2), right - 2);
+        : Math.min(Math.max(x, left + 2), right - 2);
       const py = Math.min(Math.max(y, rect.top + props.topInset + 2), bottom - 2);
       const cell = cellAt(document.elementFromPoint(px, py), py);
       if (cell) onCell(cell);

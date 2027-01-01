@@ -45,6 +45,7 @@ import {
   type GridContextValue,
   type PopoverRequest,
 } from './context';
+import { scrollAcross, scrolledBy } from './direction';
 import { isBooleanColumn } from './editors';
 import { filterKindOf, FilterPanel } from './filters';
 import { GroupBar, Pagination, StatusBar } from './Footer';
@@ -91,10 +92,10 @@ interface ViewState {
   maxHeight: number;
 }
 
-/** The rows and centre columns to draw for a scroll position. */
+/** The rows and centre columns to draw for a scroll position: how far down, and how far from the first column. */
 function computeRange(
   top: number,
-  left: number,
+  across: number,
   view: Omit<ViewState, 'range' | 'rowHeight' | 'scrollMap' | 'maxHeight'>
 ): RenderRange {
   const { layout, displayed, size } = view;
@@ -115,8 +116,8 @@ function computeRange(
   let colEnd = center.length - 1;
   // A cell that spans columns may start outside the view, so spans turn column virtualization off.
   if (!view.hasColSpan && center.length > 0) {
-    const from = left - OVERSCAN_PX;
-    const to = left + Math.max(0, size.width - displayed.leftWidth - displayed.rightWidth) + OVERSCAN_PX;
+    const from = across - OVERSCAN_PX;
+    const to = across + Math.max(0, size.width - displayed.leftWidth - displayed.rightWidth) + OVERSCAN_PX;
     while (colStart < colEnd && center[colStart]!.left + center[colStart]!.width < from) colStart++;
     while (colEnd > colStart && center[colEnd]!.left > to) colEnd--;
   }
@@ -158,9 +159,11 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
   const parent = useContext(GridContext);
   const theme = themeProp ?? parent?.theme ?? 'light';
   const density = densityProp ?? parent?.density ?? 'standard';
+  const rtl = rest.rtl ?? parent?.rtl ?? false;
   const sizes = DENSITY[density];
   const options = {
     ...rest,
+    rtl,
     rowHeight: rest.rowHeight ?? sizes.row,
     headerHeight: rest.headerHeight ?? sizes.header,
   } as GridOptions<TData>;
@@ -279,7 +282,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
   else if (aim === 'settle' || (scrollMap !== held.current.map && (scrollMap.scaled || held.current.map.scaled))) {
     position = scrollMap.place(position.scrollTop + position.shift);
   }
-  const range = computeRange(position.scrollTop + position.shift, scroller ? scroller.scrollLeft : 0, view);
+  const range = computeRange(position.scrollTop + position.shift, scroller ? scrolledBy(scroller, rtl) : 0, view);
   const latest = useRef<ViewState>(null as unknown as ViewState);
   latest.current = { ...view, rowHeight: options.rowHeight!, range, scrollMap, maxHeight };
 
@@ -354,14 +357,15 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
     const el = event.currentTarget;
     if (event.target !== el || el.clientHeight === 0) return;
-    rootRef.current?.toggleAttribute('data-gf-scrolled', el.scrollLeft > 0);
+    const across = scrolledBy(el, rtl);
+    rootRef.current?.toggleAttribute('data-gf-scrolled', across > 0);
     const { map, shift } = held.current;
     const moved = positionAt(el.scrollTop);
     // Out of room in the element: the next render moves it.
     const stuck = moved.scrollTop !== el.scrollTop;
     if (!stuck) hold(map, moved, el.scrollTop);
     if (map.scaled) settleSoon();
-    const next = computeRange(moved.scrollTop + moved.shift, el.scrollLeft, latest.current);
+    const next = computeRange(moved.scrollTop + moved.shift, across, latest.current);
     // Most scroll events stay inside the rows already drawn; only a new range draws again.
     if (stuck || moved.shift !== shift || !sameRange(next, latest.current.range)) setScrollTick((n) => n + 1);
   };
@@ -449,8 +453,11 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
         const column = columns.byId.get(colId);
         if (!el || !column || column.pinned) return;
         const width = el.clientWidth - columns.leftWidth - columns.rightWidth;
-        if (column.left < el.scrollLeft) el.scrollLeft = column.left;
-        else if (column.left + column.width > el.scrollLeft + width) el.scrollLeft = column.left + column.width - width;
+        const across = scrolledBy(el, columns.rtl);
+        if (column.left < across) scrollAcross(el, column.left, columns.rtl);
+        else if (column.left + column.width > across + width) {
+          scrollAcross(el, column.left + column.width - width, columns.rtl);
+        }
       },
       measureColumn(colId) {
         const root = rootRef.current;
@@ -725,10 +732,11 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
       detailRenderer: detailRenderer as GridContextValue['detailRenderer'],
       theme,
       density,
+      rtl,
       className,
       style,
     }),
-    [store, popover, togglePopover, closePopover, requestCellFocus, detailRenderer, theme, density, className, style]
+    [store, popover, togglePopover, closePopover, requestCellFocus, detailRenderer, theme, density, rtl, className, style]
   );
 
   const popoverColumn = popover ? store.getColumn(popover.colId) : null;
@@ -793,6 +801,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
           !!options.cellSelection && 'gf-cell-selection',
           className
         )}
+        dir={rtl ? 'rtl' : 'ltr'}
         data-gf-theme={theme}
         style={style}
       >
@@ -831,7 +840,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
                   width: displayed.totalWidth,
                   height: fixedHeight + scrollMap.height,
                   // Lets a group header keep its label in view, clear of the pinned columns.
-                  '--gf-left-width': `${displayed.leftWidth}px`,
+                  '--gf-start-width': `${rtl ? displayed.rightWidth : displayed.leftWidth}px`,
                   // Lets a tall cell keep its content in view, clear of what stays in place above it.
                   '--gf-top-inset': `${metrics.total + topHeight}px`,
                 } as CSSProperties

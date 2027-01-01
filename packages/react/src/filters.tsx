@@ -177,6 +177,8 @@ function ConditionFilter({ store, column, kind }: { store: GridStore; column: Co
       <input
         className="gf-input"
         type="text"
+        // Only once there is a number in it: until then the box shows a word, in the language of the grid.
+        dir={kind === 'number' && value !== '' ? 'ltr' : undefined}
         inputMode={kind === 'number' ? 'decimal' : undefined}
         data-autofocus={isFirst ? '' : undefined}
         aria-label={label}
@@ -476,6 +478,8 @@ function FloatingInput({ store, column, kind }: { store: GridStore; column: Colu
     <input
       className="gf-input gf-floating-input"
       type="text"
+      // From right to left, ">100" would read "100<".
+      dir={kind === 'number' ? 'ltr' : undefined}
       inputMode={kind === 'number' ? 'decimal' : undefined}
       aria-label={formatText(text.filterFor, { column: column.headerName })}
       title={kind === 'number' ? text.numberFilterHint : undefined}

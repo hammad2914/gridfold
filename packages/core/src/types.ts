@@ -264,7 +264,7 @@ export interface ColDef<TData = any, TValue = any> {
   flex?: number;
   /** Starts hidden. The user can show it again from the column chooser. */
   hide?: boolean;
-  /** Keeps the column at an edge while the others scroll. `true` means 'left'. */
+  /** Keeps the column at an edge while the others scroll. `true` is the left, or the right with `rtl`. */
   pinned?: 'left' | 'right' | boolean | null;
   /** Lets the user drag the edge of the header to resize the column. Default true. */
   resizable?: boolean;
@@ -392,7 +392,7 @@ export interface Column<TData = any> {
   readonly flex: number | null;
   /** The side it is pinned to, or null. */
   readonly pinned: PinnedSide;
-  /** Offset from the start of the column's section (left, centre or right). */
+  /** Offset from the start of the column's section (left, centre or right): from its right edge with `rtl`. */
   readonly left: number;
   /** Index among all displayed columns. */
   readonly index: number;
@@ -418,6 +418,9 @@ export interface ColumnState {
 }
 
 export interface DisplayedColumns<TData = any> {
+  /** True when the columns run from right to left. */
+  rtl: boolean;
+  /** Every displayed column, in the order they are read. */
   all: Column<TData>[];
   left: Column<TData>[];
   center: Column<TData>[];
@@ -647,6 +650,8 @@ export interface GridOptions<TData = any> {
   context?: any;
   /** Replaces the text the grid shows, key by key. */
   localeText?: Partial<LocaleText>;
+  /** Lays the grid out from right to left, for languages such as Arabic, Hebrew, Persian and Urdu. */
+  rtl?: boolean;
 
   /* sizes */
   /** Height of a row in pixels. Default 36. */
@@ -1042,7 +1047,7 @@ export interface GridApi<TData = any> {
    * Only editable cells are changed. Needs exactly one selected range.
    */
   fillRangeTo(rowIndex: number, colId: string, options?: { series?: boolean }): void;
-  /** Copies one edge of each selected range over the rest of it: 'down' copies its top row, 'left' its last column. */
+  /** Copies one edge of each selected range over the rest of it: 'down' copies its top row, 'left' its rightmost column. */
   fillSelection(direction: FillDirection): void;
   /** Copies the top row of each selected range into the rows below it. */
   fillDown(): void;

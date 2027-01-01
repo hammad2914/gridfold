@@ -12,7 +12,8 @@ import {
   type RefObject,
 } from 'react';
 import { cx, useIsomorphicLayoutEffect, type PopoverRequest } from './context';
-import { alignOf } from './editors';
+import { sectionsOf } from './direction';
+import { alignClass } from './editors';
 import { filterKindOf, FloatingFilter } from './filters';
 import { ArrowDownIcon, ArrowUpIcon, FilterIcon, MenuIcon } from './icons';
 
@@ -57,6 +58,7 @@ interface HeaderCellProps {
   menuOpen: boolean;
   filterOpen: boolean;
   tabbable: boolean;
+  rtl: boolean;
   dragging: boolean;
   selectAllState: 'all' | 'some' | 'none' | null;
   onLabelClick: (column: Column, multi: boolean) => void;
@@ -64,6 +66,11 @@ interface HeaderCellProps {
   onResizeStart: (column: Column, event: ReactPointerEvent<HTMLDivElement>) => void;
   onPopover: (request: PopoverRequest) => void;
   onFocusColumn: (colId: string) => void;
+}
+
+/** A column pinned where lines end grows towards their start, so its handle is on that edge. */
+function growsBackwards(column: Column, rtl: boolean): boolean {
+  return column.pinned === (rtl ? 'left' : 'right');
 }
 
 function SelectAllCheckbox({ store, state }: { store: GridStore; state: 'all' | 'some' | 'none' }) {
@@ -97,7 +104,9 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
 
   const label: ReactNode = (
     <>
-      <span className="gf-header-text">{column.headerName}</span>
+      <span className="gf-header-text" dir={props.rtl ? 'auto' : undefined}>
+        {column.headerName}
+      </span>
       {sort && (
         <span className="gf-sort">
           {sort === 'asc' ? <ArrowUpIcon /> : <ArrowDownIcon />}
@@ -112,13 +121,13 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
       role="columnheader"
       className={cx(
         'gf-header-cell gf-header-leaf',
-        `gf-align-${alignOf(def)}`,
+        alignClass(def, props.rtl),
         def.headerClass,
         sort && 'gf-header-sorted',
         props.dragging && 'gf-header-dragging',
         column.isSelection && 'gf-header-selection'
       )}
-      style={{ left: column.left, width: column.width, top: props.top, height: props.height }}
+      style={{ insetInlineStart: column.left, width: column.width, top: props.top, height: props.height }}
       aria-colindex={column.index + 1}
       aria-sort={sortable ? (sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : 'none') : undefined}
       data-col-id={column.colId}
@@ -190,7 +199,7 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps): ReactElemen
 
       {resizable && (
         <div
-          className={cx('gf-resize-handle', column.pinned === 'right' && 'gf-resize-handle-start')}
+          className={cx('gf-resize-handle', growsBackwards(column, props.rtl) && 'gf-resize-handle-start')}
           onPointerDown={(e) => props.onResizeStart(column, e)}
           onDoubleClick={() => store.autoSizeColumn(column.colId)}
         />
@@ -223,6 +232,8 @@ export function Header(props: HeaderProps): ReactElement {
   const [activeColId, setActiveColId] = useState<string | null>(null);
 
   const displayed: DisplayedColumns = store.getDisplayedColumns();
+  const { rtl } = displayed;
+  const sections = sectionsOf(displayed);
   const groups = store.getHeaderGroups();
   const sortModel = store.getSortModel();
   const settings = store.getSelectionSettings();
@@ -237,7 +248,7 @@ export function Header(props: HeaderProps): ReactElement {
   // One header label is in the tab order; the arrow keys reach the others. It is always one that is drawn.
   const tabbableColId = active
     ? active.colId
-    : ([...displayed.left, ...centerColumns, ...displayed.right].find((c) => !c.isSelection)?.colId ?? null);
+    : (sections.flatMap((s) => (s.side ? s.columns : centerColumns)).find((c) => !c.isSelection)?.colId ?? null);
 
   // Set by the arrow keys: the header to focus once it has been drawn.
   const pendingFocus = useRef<string | null>(null);
@@ -272,8 +283,8 @@ export function Header(props: HeaderProps): ReactElement {
     const handle = event.currentTarget;
     const startX = event.clientX;
     const startWidth = column.width;
-    // A column pinned right grows towards the left, so its handle is on its left edge.
-    const direction = column.pinned === 'right' ? -1 : 1;
+    // Towards the left is wider when the columns run that way, or when the column grows backwards, not both.
+    const direction = growsBackwards(column, rtl) !== rtl ? -1 : 1;
     const root = rootRef.current;
     handle.setPointerCapture(event.pointerId);
     root?.classList.add('gf-resizing');
@@ -290,7 +301,7 @@ export function Header(props: HeaderProps): ReactElement {
     handle.addEventListener('pointermove', onMove);
     handle.addEventListener('pointerup', onEnd);
     handle.addEventListener('pointercancel', onEnd);
-  }, [store, rootRef]);
+  }, [store, rootRef, rtl]);
 
   /* ---------------- moving ---------------- */
 
@@ -309,9 +320,13 @@ export function Header(props: HeaderProps): ReactElement {
     if (!best) return null;
     const colId = best.cell.dataset.colId!;
     if (colId === movingColId) return null;
-    const position = clientX < best.rect.left + best.rect.width / 2 ? 'before' : 'after';
-    return { colId, position, x: (position === 'before' ? best.rect.left : best.rect.right) - headerLeft };
-  }, []);
+    const onLeft = clientX < best.rect.left + best.rect.width / 2;
+    return {
+      colId,
+      position: onLeft !== rtl ? 'before' : 'after',
+      x: (onLeft ? best.rect.left : best.rect.right) - headerLeft,
+    };
+  }, [rtl]);
 
   const onMoveStart = useCallback((column: Column, event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || column.def.suppressMovable || column.isSelection) return;
@@ -331,10 +346,11 @@ export function Header(props: HeaderProps): ReactElement {
       }
       const viewport = viewportRef.current;
       if (viewport) {
-        const rect = viewport.getBoundingClientRect();
+        // The part that shows cells, without the scrollbar, which can be on either side.
+        const left = viewport.getBoundingClientRect().left + viewport.clientLeft;
         const d = store.getDisplayedColumns();
-        if (e.clientX < rect.left + d.leftWidth + 32) viewport.scrollLeft -= 16;
-        else if (e.clientX > rect.right - d.rightWidth - 32) viewport.scrollLeft += 16;
+        if (e.clientX < left + d.leftWidth + 32) viewport.scrollLeft -= 16;
+        else if (e.clientX > left + viewport.clientWidth - d.rightWidth - 32) viewport.scrollLeft += 16;
       }
       latest = findDropTarget(e.clientX, column.colId);
       setDrag({ colId: column.colId, label: column.headerName, x: e.clientX, y: e.clientY, target: latest });
@@ -368,7 +384,7 @@ export function Header(props: HeaderProps): ReactElement {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       // The neighbour may not be drawn yet, so it is found among the columns, not in the page.
       const columns = displayed.all.filter((c) => !c.isSelection);
-      const next = columns[columns.findIndex((c) => c.colId === colId) + (event.key === 'ArrowRight' ? 1 : -1)];
+      const next = columns[columns.findIndex((c) => c.colId === colId) + ((event.key === 'ArrowRight') !== rtl ? 1 : -1)];
       if (next) {
         event.preventDefault();
         store.ensureColumnVisible(next.colId);
@@ -408,6 +424,7 @@ export function Header(props: HeaderProps): ReactElement {
         menuOpen={props.popover?.kind === 'menu' && props.popover.colId === column.colId}
         filterOpen={props.popover?.kind === 'filter' && props.popover.colId === column.colId}
         tabbable={tabbableColId === column.colId}
+        rtl={rtl}
         dragging={drag?.colId === column.colId}
         selectAllState={column.isSelection ? selectAllState : null}
         onLabelClick={onLabelClick}
@@ -427,9 +444,11 @@ export function Header(props: HeaderProps): ReactElement {
           role="columnheader"
           className={cx('gf-header-cell gf-header-group', cell.group?.headerClass)}
           aria-colspan={cell.colIds.length}
-          style={{ left: cell.left, width: cell.width, top: level * metrics.groupHeight, height: metrics.groupHeight }}
+          style={{ insetInlineStart: cell.left, width: cell.width, top: level * metrics.groupHeight, height: metrics.groupHeight }}
         >
-          <span className="gf-header-text">{cell.group?.headerName}</span>
+          <span className="gf-header-text">
+            {rtl ? <bdi>{cell.group?.headerName}</bdi> : cell.group?.headerName}
+          </span>
         </div>
       ))
     );
@@ -441,7 +460,7 @@ export function Header(props: HeaderProps): ReactElement {
       <div
         key={column.colId}
         className="gf-floating-cell"
-        style={{ left: column.left, width: column.width }}
+        style={{ insetInlineStart: column.left, width: column.width }}
         data-col-id={column.colId}
       >
         {column.def.floatingFilter && (
@@ -454,31 +473,23 @@ export function Header(props: HeaderProps): ReactElement {
       </div>
     ));
 
-  const section = (
-    side: 'left' | 'center' | 'right',
-    width: number,
-    children: ReactNode
-  ): ReactNode => {
-    if (side !== 'center' && width === 0) return null;
-    return (
-      <div className={side === 'center' ? 'gf-center' : `gf-pinned gf-pinned-${side}`} style={{ width }}>
-        {children}
-      </div>
-    );
-  };
-
   return (
     <div ref={headerRef} className="gf-header" role="rowgroup" style={{ height: metrics.total }} onKeyDown={onKeyDown}>
       <div className="gf-header-row" role="row" aria-rowindex={1} style={{ height: labelsHeight }}>
-        {section('left', displayed.leftWidth, [renderGroups(groups.left), displayed.left.map(renderLeaf)])}
-        {section('center', displayed.centerWidth, [renderGroups(groups.center), centerColumns.map(renderLeaf)])}
-        {section('right', displayed.rightWidth, [renderGroups(groups.right), displayed.right.map(renderLeaf)])}
+        {sections.map(({ side, columns, width, className }) => (
+          <div key={side ?? 'center'} className={className} style={{ width }}>
+            {renderGroups(groups[side ?? 'center'])}
+            {(side ? columns : centerColumns).map(renderLeaf)}
+          </div>
+        ))}
       </div>
       {metrics.floatingHeight > 0 && (
         <div className="gf-header-row gf-floating-row" role="presentation" style={{ height: metrics.floatingHeight }}>
-          {section('left', displayed.leftWidth, renderFloating(displayed.left))}
-          {section('center', displayed.centerWidth, renderFloating(centerColumns))}
-          {section('right', displayed.rightWidth, renderFloating(displayed.right))}
+          {sections.map(({ side, columns, width, className }) => (
+            <div key={side ?? 'center'} className={className} style={{ width }}>
+              {renderFloating(side ? columns : centerColumns)}
+            </div>
+          ))}
         </div>
       )}
       {drag?.target && <div className="gf-drop-indicator" style={{ left: drag.target.x }} />}

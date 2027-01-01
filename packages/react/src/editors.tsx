@@ -17,11 +17,17 @@ export function isBooleanColumn(def: ColDef): boolean {
   return def.cellDataType === 'boolean' || def.cellEditor === 'checkbox';
 }
 
-export function alignOf(def: ColDef): 'left' | 'center' | 'right' {
-  if (def.align) return def.align;
-  if (def.cellDataType === 'number' || def.filter === 'number' || def.cellEditor === 'number') return 'right';
-  if (isBooleanColumn(def)) return 'center';
-  return 'left';
+/**
+ * The classes that align a cell and its header. Text stands where its lines start and numbers where they
+ * end, so both change sides from right to left. A side a column names itself stays as it is.
+ */
+export function alignClass(def: ColDef, rtl: boolean): string {
+  const [start, end] = rtl ? ['right', 'left'] : ['left', 'right'];
+  let side: string = start!;
+  if (def.align) side = def.align;
+  else if (def.cellDataType === 'number' || def.filter === 'number' || def.cellEditor === 'number') side = end!;
+  else if (isBooleanColumn(def)) side = 'center';
+  return side === end ? `gf-align-${side} gf-align-end` : `gf-align-${side}`;
 }
 
 function inferEditor(def: ColDef, value: unknown): string {
@@ -36,10 +42,11 @@ interface InputEditorProps {
   /** Typed text that started the edit; the caret goes after it. */
   typed: boolean;
   label: string;
+  rtl: boolean;
   onValueChange: (value: unknown) => void;
 }
 
-function InputEditor({ kind, initialText, typed, label, onValueChange }: InputEditorProps) {
+function InputEditor({ kind, initialText, typed, label, rtl, onValueChange }: InputEditorProps) {
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -61,6 +68,8 @@ function InputEditor({ kind, initialText, typed, label, onValueChange }: InputEd
     ref,
     className: 'gf-editor-input',
     defaultValue: initialText,
+    // A number reads from left to right everywhere. Text goes by its first letter.
+    dir: rtl ? (kind === 'number' ? 'ltr' : 'auto') : undefined,
     'aria-label': label,
     onChange: (e: { target: { value: string } }) => onValueChange(e.target.value),
   };
@@ -231,6 +240,7 @@ export function EditorHost({ store, resolved, column, node, rowIndex, initialKey
         initialText={typed ? initialKey : current}
         typed={typed}
         label={column.headerName}
+        rtl={grid.rtl}
         onValueChange={(next) => store.setEditingValue(next)}
       />
     );

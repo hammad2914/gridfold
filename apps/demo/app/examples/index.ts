@@ -10,6 +10,7 @@ import MasterDetail from './master-detail';
 import Pagination from './pagination';
 import PinnedRows from './pinned-rows';
 import QuickStart from './quick-start';
+import RightToLeft from './right-to-left';
 import RowsFromAServer from './rows-from-a-server';
 import Selection from './selection';
 import SpanningRows from './spanning-rows';
@@ -37,4 +38,5 @@ export const EXAMPLES: Record<string, { title: string; Component: ComponentType 
   'master-detail': { title: 'A grid inside each row', Component: MasterDetail },
   theming: { title: 'Theme, density and your own colours', Component: Theming },
   locale: { title: 'The grid in German', Component: Locale },
+  'right-to-left': { title: 'The grid in Urdu', Component: RightToLeft },
 };

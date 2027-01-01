@@ -19,6 +19,8 @@ On a Mac, use <kbd>⌘</kbd> where this page says <kbd>Ctrl</kbd>.
 | <kbd>Page Up</kbd>, <kbd>Page Down</kbd> | Move by a screenful |
 | <kbd>Tab</kbd>, <kbd>Shift</kbd> <kbd>Tab</kbd> | Next and previous cell, and out of the grid at either end |
 
+With [`rtl`](/docs/theming/#right-to-left), the arrow keys still go the way they point.
+
 With `tabToNextCell={false}`, <kbd>Tab</kbd> leaves the cells at once, as it leaves any other control.
 Choose this when the grid is one stop among many on a form.
 

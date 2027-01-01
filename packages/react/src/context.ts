@@ -32,6 +32,8 @@ export interface GridContextValue {
   detailRenderer: ComponentType<DetailRendererProps<any>> | undefined;
   theme: GridTheme;
   density: GridDensity;
+  /** The grid runs from right to left. */
+  rtl: boolean;
   className: string | undefined;
   style: CSSProperties | undefined;
 }

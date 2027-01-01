@@ -214,7 +214,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
     };
 
     const resolved = this.getResolved();
-    this.state.columnState = reconcileColumnState([], null, resolved);
+    this.state.columnState = reconcileColumnState([], null, resolved, !!this.options.rtl);
     this.lastResolved = resolved;
     if (options.loadRows) this.syncLoader();
     else this.syncRows();
@@ -332,6 +332,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
         patch.groupOverrides = new Map();
       }
       this.state = { ...this.state, ...patch };
+      if (!!prev.rtl !== !!next.rtl) this.turnPinnedColumns(!!next.rtl);
 
       if (
         prev.columnDefs !== next.columnDefs ||
@@ -432,6 +433,15 @@ export class GridStore<TData = any> implements GridApi<TData> {
     );
   }
 
+  /** Moves the columns that are pinned to the side the grid starts from to the other side. Does not commit. */
+  private turnPinnedColumns(rtl: boolean): void {
+    const [from, to]: PinnedSide[] = rtl ? ['left', 'right'] : ['right', 'left'];
+    const columnState = this.state.columnState.map((s) =>
+      s.pinned === from && this.lastResolved?.byId.get(s.colId)?.def.pinned === true ? { ...s, pinned: to! } : s
+    );
+    this.state = { ...this.state, columnState };
+  }
+
   /** Brings the column state in line with the current definitions. Changes state without committing. */
   private reconcileColumns(applyDefinitionChanges: boolean): void {
     const before = this.lastResolved;
@@ -470,7 +480,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
     this.state = {
       ...this.state,
-      columnState: reconcileColumnState(this.state.columnState, before, next),
+      columnState: reconcileColumnState(this.state.columnState, before, next, !!this.options.rtl),
     };
     this.lastResolved = next;
   }
@@ -488,9 +498,10 @@ export class GridStore<TData = any> implements GridApi<TData> {
       resolved: ResolvedColumns<TData>,
       columnState: ColumnState[],
       viewportWidth: number,
-      hidden: ReadonlySet<string>
+      hidden: ReadonlySet<string>,
+      rtl: boolean
     ): DisplayedColumns<TData> => {
-      const displayed = computeDisplayedColumns(resolved, columnState, viewportWidth, hidden, this.lastDisplayed);
+      const displayed = computeDisplayedColumns(resolved, columnState, viewportWidth, hidden, this.lastDisplayed, rtl);
       this.lastDisplayed = displayed;
       return displayed;
     }
@@ -503,7 +514,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
       columnState,
       // The viewport width only matters to flex columns.
       this.mHasFlex(columnState) ? this.state.viewportWidth : 0,
-      this.mHidden(this.getRowGroupColumns(), !!this.options.showGroupedColumns)
+      this.mHidden(this.getRowGroupColumns(), !!this.options.showGroupedColumns),
+      !!this.options.rtl
     );
   }
 
@@ -526,7 +538,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
     const cache = this.mOffscreen(this.getResolved(), this.state.columnState);
     let column = cache.get(resolved.colId);
     if (!column) {
-      const state = this.state.columnState.find((s) => s.colId === resolved.colId) ?? stateFromDef(resolved);
+      const state = this.state.columnState.find((s) => s.colId === resolved.colId) ?? stateFromDef(resolved, !!this.options.rtl);
       column = makeColumn(resolved, state, state.width, 0, -1);
       cache.set(resolved.colId, column);
     }
@@ -595,7 +607,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
   resetColumnState(): void {
     const resolved = this.getResolved();
-    this.commit({ columnState: reconcileColumnState([], null, resolved) });
+    this.commit({ columnState: reconcileColumnState([], null, resolved, !!this.options.rtl) });
     this.fire('onColumnMoved', { colId: null, columnState: this.getColumnState() });
   }
 
@@ -2190,7 +2202,9 @@ export class GridStore<TData = any> implements GridApi<TData> {
       return moved === r ? step(r, -delta) : moved;
     };
 
-    switch (key) {
+    // The arrow keys go the way they point. From right to left, the next column is on the left.
+    const turned = this.options.rtl && (key === 'ArrowLeft' || key === 'ArrowRight');
+    switch (turned ? (key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft') : key) {
       case 'ArrowUp':
         row = options.toEdge ? settle(0, 1) : stepCell(-1);
         break;
@@ -2626,6 +2640,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
       const column = displayed.all[index];
       return !!column && !column.isSelection && !column.isAutoGroup;
     };
+    // Left and right are the sides of the screen. From right to left, the first column is on the right.
+    const forwards = direction === (this.options.rtl ? 'left' : 'right');
     this.runChangeBatch(() => {
       for (const bounds of this.state.ranges.map((range) => this.getRangeBounds(range))) {
         if (!bounds) continue;
@@ -2639,7 +2655,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
         } else if (direction === 'up') {
           while (bottom > top && !holdsData(bottom)) bottom--;
           if (top < bottom) this.fill({ top: bottom, bottom, left, right }, { top, bottom: bottom - 1, left, right });
-        } else if (direction === 'right') {
+        } else if (forwards) {
           while (left < right && !holdsValues(left)) left++;
           if (left < right) this.fill({ top, bottom, left, right: left }, { top, bottom, left: left + 1, right });
         } else {

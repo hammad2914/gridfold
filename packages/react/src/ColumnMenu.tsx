@@ -4,12 +4,14 @@ import { cx, useStoreVersion } from './context';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  BackIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
   ColumnsIcon,
   EyeOffIcon,
   FilterIcon,
+  ForwardIcon,
   GroupIcon,
   PinIcon,
   ResetIcon,
@@ -85,7 +87,7 @@ function ColumnChooser({ store, onBack }: { store: GridStore; onBack: () => void
     <div className="gf-column-chooser">
       <div className="gf-chooser-head">
         <button type="button" className="gf-icon-button" aria-label={text.back} onClick={onBack}>
-          <ChevronLeftIcon />
+          <BackIcon />
         </button>
         <span className="gf-chooser-title">{text.chooseColumns}</span>
       </div>
@@ -150,7 +152,7 @@ function WidthForm({
     >
       <div className="gf-chooser-head">
         <button type="button" className="gf-icon-button" aria-label={text.back} onClick={onBack}>
-          <ChevronLeftIcon />
+          <BackIcon />
         </button>
         <span className="gf-chooser-title">{text.setColumnWidth}</span>
       </div>
@@ -158,6 +160,7 @@ function WidthForm({
         <input
           className="gf-input"
           type="number"
+          dir="ltr"
           autoFocus
           aria-label={text.columnWidth}
           min={column.minWidth}
@@ -219,6 +222,12 @@ export function ColumnMenu({
   const place = siblings.findIndex((c) => c.colId === column.colId);
   const before = place > 0 ? siblings[place - 1] : undefined;
   const after = place !== -1 ? siblings[place + 1] : undefined;
+  // The menu names the sides of the screen, and the columns may run from either one.
+  const { rtl } = store.getDisplayedColumns();
+  const moves = [
+    { to: rtl ? after : before, position: rtl ? 'after' : 'before', icon: <ChevronLeftIcon />, label: text.moveLeft },
+    { to: rtl ? before : after, position: rtl ? 'before' : 'after', icon: <ChevronRightIcon />, label: text.moveRight },
+  ] as const;
   const movable = !column.def.suppressMovable && !column.isSelection && !column.isAutoGroup;
 
   const def = column.def;
@@ -276,20 +285,13 @@ export function ColumnMenu({
       {column.pinned !== null && (
         <MenuItem icon={<CloseIcon />} label={text.unpin} onSelect={run(() => store.setColumnPinned(colId, null))} />
       )}
-      {movable && before && (
-        <MenuItem
-          icon={<ChevronLeftIcon />}
-          label={text.moveLeft}
-          onSelect={run(() => store.moveColumn(colId, before.colId, 'before'))}
-        />
-      )}
-      {movable && after && (
-        <MenuItem
-          icon={<ChevronRightIcon />}
-          label={text.moveRight}
-          onSelect={run(() => store.moveColumn(colId, after.colId, 'after'))}
-        />
-      )}
+      {movable &&
+        moves.map(
+          ({ to, position, icon, label }) =>
+            to && (
+              <MenuItem key={label} icon={icon} label={label} onSelect={run(() => store.moveColumn(colId, to.colId, position))} />
+            )
+        )}
       <div className="gf-menu-separator" role="separator" />
 
       {def.resizable !== false && (
@@ -298,7 +300,7 @@ export function ColumnMenu({
             icon={<ResizeIcon />}
             label={text.setColumnWidth}
             opens="width"
-            trailing={<ChevronRightIcon />}
+            trailing={<ForwardIcon />}
             onSelect={() => setView('width')}
           />
           <MenuItem icon={<ResizeIcon />} label={text.autoSizeColumn} onSelect={run(() => store.autoSizeColumn(colId))} />
@@ -337,7 +339,7 @@ export function ColumnMenu({
         icon={<ColumnsIcon />}
         label={text.chooseColumns}
         opens="columns"
-        trailing={<ChevronRightIcon />}
+        trailing={<ForwardIcon />}
         onSelect={() => setView('columns')}
       />
       <MenuItem icon={<ResetIcon />} label={text.resetColumns} onSelect={run(() => store.resetColumnState())} />

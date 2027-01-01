@@ -1,6 +1,6 @@
 ---
 title: Theming and text
-description: Switch between light and dark, change the density, set your own colours with CSS custom properties, and replace or translate every piece of text.
+description: Light and dark, density, your own colours with CSS custom properties, text in any language, and layout from right to left.
 ---
 
 {{example theming}}
@@ -128,6 +128,34 @@ const french: Partial<LocaleText> = {
 <DataGrid columnDefs={columns} rowData={people} localeText={french} />;
 ```
 
-### Every key {#locale-keys}
+## Right to left {#right-to-left}
+
+{{badge Next release}}
+
+`rtl` lays the grid out from right to left, for languages such as Arabic, Hebrew, Persian and Urdu:
+
+{{example right-to-left}}
+
+The first column is on the right, and everything that follows from that turns around too: scrolling,
+resizing, dragging columns, menus, the calendar and the paging buttons. There is more to see in the
+[demo in Urdu](/demo/right-to-left/), which can be turned around while you look.
+
+| | With `rtl` |
+| --- | --- |
+| `pinned: true` | Pins to the right, where the grid starts |
+| `pinned: 'left'`, `pinned: 'right'` | That side of the screen, as always |
+| Text | On the right, unless the column has an `align` of its own |
+| Numbers | On the left, where the line ends |
+| <kbd>←</kbd>, <kbd>→</kbd> | Go the way they point, so <kbd>←</kbd> is the next column |
+| <kbd>Tab</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> | Follow the order of the columns, as always |
+
+A cell reads in the direction of its own text. An English name in an Urdu grid is written from left to
+right, and -5 stays -5. What you draw yourself, in a `cellRenderer`, gets the direction of the grid, so
+space it with `margin-inline-start` rather than `margin-left`.
+
+The grid does not look at the `dir` of your page. Set `rtl` where you set that. A grid inside a detail
+row takes it from the grid around it.
+
+## Every piece of text {#locale-keys}
 
 {{locale}}

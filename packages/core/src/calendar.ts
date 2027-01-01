@@ -103,16 +103,16 @@ export function moveInCalendar(
   view: CalendarView,
   key: string,
   pressed: string,
-  options: { shift?: boolean; firstDay?: number } = {}
+  options: { shift?: boolean; firstDay?: number; rtl?: boolean } = {}
 ): string | null {
   const step = (count: number) =>
     view === 'days' ? addDays(key, count) : addMonths(key, view === 'months' ? count : count * 12);
   const page = view === 'days' ? (options.shift ? 12 : 1) : view === 'months' ? 12 : YEARS_SHOWN * 12;
   switch (pressed) {
     case 'ArrowLeft':
-      return step(-1);
+      return step(options.rtl ? 1 : -1);
     case 'ArrowRight':
-      return step(1);
+      return step(options.rtl ? -1 : 1);
     case 'ArrowUp':
       return step(-COLUMNS[view]);
     case 'ArrowDown':

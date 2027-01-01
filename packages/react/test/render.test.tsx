@@ -210,7 +210,37 @@ describe('cells that rows share', () => {
 
   it('are not covered by a cell that spans columns', () => {
     const html = renderToString(<DataGrid columnDefs={shared} rowData={rows} />);
-    const name = /style="left:160px;width:(\d+)px"[^>]*data-col-id="name"/.exec(html);
+    const name = /style="inset-inline-start:160px;width:(\d+)px"[^>]*data-col-id="name"/.exec(html);
     expect(name?.[1]).toBe('160');
+  });
+});
+
+describe('a grid from right to left', () => {
+  const sides: ColDef<Fruit>[] = [
+    { field: 'name', pinned: true },
+    { field: 'price', cellDataType: 'number' },
+    { field: 'organic', pinned: 'left', align: 'left' },
+  ];
+
+  it('starts with the columns on the right, and aligns what it is not told how to', () => {
+    const html = renderToString(<DataGrid columnDefs={sides} rowData={fruit} rtl />);
+    expect(html).toMatch(/class="gf-grid[^"]*" dir="rtl"/);
+    const row = html.slice(html.indexOf('data-row-index="0"'), html.indexOf('data-row-index="1"'));
+    const places = ['gf-pinned-right gf-pinned-start', 'gf-center', 'gf-pinned-left gf-pinned-end'].map((c) => row.indexOf(c));
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(places[0]).toBeGreaterThan(-1);
+    expect(row).toMatch(/gf-align-right"[^>]*data-col-id="name"/);
+    expect(row).toMatch(/gf-align-left gf-align-end"[^>]*data-col-id="price"/);
+    expect(row).toMatch(/gf-align-left gf-align-end"[^>]*data-col-id="organic"/);
+  });
+
+  it('writes each text in its own direction, but not what a component draws', () => {
+    const Name = ({ value }: CellRendererProps<Fruit, string>) => <b>{value}</b>;
+    const html = renderToString(
+      <DataGrid columnDefs={[{ field: 'name', cellRenderer: Name }, { field: 'price' }]} rowData={fruit} rtl />
+    );
+    expect(html).toContain('<span class="gf-cell-content"><b>Apple</b></span>');
+    expect(html).toContain('<span class="gf-cell-content" dir="auto">1.2</span>');
+    expect(renderToString(<DataGrid columnDefs={sides} rowData={fruit} />)).not.toContain('dir="auto"');
   });
 });

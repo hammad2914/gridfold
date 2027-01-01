@@ -48,10 +48,10 @@ function isGroupDef<TData>(def: ColDef<TData> | ColGroupDef<TData>): def is ColG
   return Array.isArray((def as ColGroupDef<TData>).children);
 }
 
-export function normalizePinned(pinned: ColDef['pinned']): PinnedSide {
-  if (pinned === true || pinned === 'left') return 'left';
-  if (pinned === 'right') return 'right';
-  return null;
+/** The side a definition asks for. `true` is the side the columns start from. */
+export function normalizePinned(pinned: ColDef['pinned'], rtl = false): PinnedSide {
+  if (pinned === true) return rtl ? 'right' : 'left';
+  return pinned === 'left' || pinned === 'right' ? pinned : null;
 }
 
 export function resolveColumnDefs<TData>(input: ResolveInput<TData>): ResolvedColumns<TData> {
@@ -78,7 +78,7 @@ export function resolveColumnDefs<TData>(input: ResolveInput<TData>): ResolvedCo
         width: 44,
         minWidth: 44,
         maxWidth: 44,
-        pinned: 'left',
+        pinned: true,
         resizable: false,
         sortable: false,
         filter: false,
@@ -159,7 +159,7 @@ function maxWidthOf(def: ColDef): number {
   return def.maxWidth ?? MAX_WIDTH;
 }
 
-export function stateFromDef(column: ResolvedColumn): ColumnState {
+export function stateFromDef(column: ResolvedColumn, rtl = false): ColumnState {
   const def = column.def;
   const flex = def.flex != null && def.flex > 0 ? def.flex : null;
   return {
@@ -167,7 +167,7 @@ export function stateFromDef(column: ResolvedColumn): ColumnState {
     width: clamp(def.width ?? DEFAULT_COLUMN_WIDTH, minWidthOf(def), maxWidthOf(def)),
     flex,
     hide: !!def.hide,
-    pinned: normalizePinned(def.pinned),
+    pinned: normalizePinned(def.pinned, rtl),
   };
 }
 
@@ -179,7 +179,8 @@ export function stateFromDef(column: ResolvedColumn): ColumnState {
 export function reconcileColumnState(
   previousState: ColumnState[],
   previous: ResolvedColumns | null,
-  next: ResolvedColumns
+  next: ResolvedColumns,
+  rtl = false
 ): ColumnState[] {
   const previousById = new Map(previousState.map((s) => [s.colId, s]));
   const result: ColumnState[] = [];
@@ -194,7 +195,7 @@ export function reconcileColumnState(
       if (before.width !== after.width && after.width != null) merged.width = after.width;
       if (before.flex !== after.flex) merged.flex = after.flex != null && after.flex > 0 ? after.flex : null;
       if (before.hide !== after.hide) merged.hide = !!after.hide;
-      if (before.pinned !== after.pinned) merged.pinned = normalizePinned(after.pinned);
+      if (before.pinned !== after.pinned) merged.pinned = normalizePinned(after.pinned, rtl);
     }
     merged.width = clamp(merged.width, minWidthOf(after), maxWidthOf(after));
     result.push(merged);
@@ -204,7 +205,7 @@ export function reconcileColumnState(
   let lastSeen: string | null = null;
   for (const column of next.list) {
     if (!previousById.has(column.colId)) {
-      const state = stateFromDef(column);
+      const state = stateFromDef(column, rtl);
       const at = lastSeen === null ? -1 : result.findIndex((s) => s.colId === lastSeen);
       result.splice(at + 1, 0, state);
     }
@@ -301,7 +302,8 @@ export function computeDisplayedColumns<TData>(
   state: ColumnState[],
   viewportWidth: number,
   hidden: ReadonlySet<string>,
-  previous: DisplayedColumns<TData> | null
+  previous: DisplayedColumns<TData> | null,
+  rtl = false
 ): DisplayedColumns<TData> {
   const items: Sized[] = [];
   for (const s of state) {
@@ -329,12 +331,15 @@ export function computeDisplayedColumns<TData>(
     return { columns, width: left };
   };
 
-  const left = build(sections.left);
+  // In reading order, which is also the order of the indexes.
+  const start = build(rtl ? sections.right : sections.left);
   const center = build(sections.center);
-  const right = build(sections.right);
+  const end = build(rtl ? sections.left : sections.right);
+  const [left, right] = rtl ? [end, start] : [start, end];
 
   return {
-    all: [...left.columns, ...center.columns, ...right.columns],
+    rtl,
+    all: [...start.columns, ...center.columns, ...end.columns],
     left: left.columns,
     center: center.columns,
     right: right.columns,

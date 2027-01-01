@@ -9,7 +9,7 @@ import {
 } from '@gridfold/core';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { cx, useGrid, useIsomorphicLayoutEffect } from './context';
-import { CalendarIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
+import { BackIcon, CalendarIcon, CheckIcon, ChevronDownIcon, ForwardIcon } from './icons';
 import { Popover } from './Popover';
 
 /** Keeps focus where it is: in Safari a press on a button would take it away from everything. */
@@ -213,7 +213,8 @@ const FURTHER: Record<CalendarView, CalendarView | null> = { days: 'months', mon
 
 /** A month to pick a day from. Its title leads to the months of the year, and from there to the years. */
 function Calendar({ value, onPick }: { value: string; onPick: (value: string) => void }) {
-  const text = useGrid().store.getLocaleText();
+  const { store, rtl } = useGrid();
+  const text = store.getLocaleText();
   const root = useRef<HTMLDivElement>(null);
   const followFocus = useRef(false);
   const [today] = useState(() => toDateKey(new Date())!);
@@ -265,7 +266,7 @@ function Calendar({ value, onPick }: { value: string; onPick: (value: string) =>
       return;
     }
     if (!(event.target as HTMLElement).closest('.gf-calendar-grid')) return;
-    const next = moveInCalendar(view, at, event.key, { shift: event.shiftKey, firstDay });
+    const next = moveInCalendar(view, at, event.key, { shift: event.shiftKey, firstDay, rtl });
     if (next === null) return;
     event.preventDefault();
     followFocus.current = true;
@@ -290,7 +291,7 @@ function Calendar({ value, onPick }: { value: string; onPick: (value: string) =>
           aria-label={text.previous}
           onClick={() => setAt(moveInCalendar(view, at, 'PageUp')!)}
         >
-          <ChevronLeftIcon />
+          <BackIcon />
         </button>
         <button
           type="button"
@@ -298,7 +299,7 @@ function Calendar({ value, onPick }: { value: string; onPick: (value: string) =>
           aria-label={text.next}
           onClick={() => setAt(moveInCalendar(view, at, 'PageDown')!)}
         >
-          <ChevronRightIcon />
+          <ForwardIcon />
         </button>
       </div>
       <div role="grid" aria-label={title} className={cx('gf-calendar-grid', `gf-calendar-${view}`)}>
@@ -417,6 +418,7 @@ export function DateField({
       <input
         ref={input}
         type="text"
+        dir="ltr"
         inputMode="numeric"
         autoComplete="off"
         spellCheck={false}

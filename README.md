@@ -49,7 +49,7 @@ export function People({ people }: { people: Person[] }) {
 | Keyboard | Arrow keys, Home/End, Page Up/Down, Tab, Enter, F2, Space, Delete, Alt+↓/↑, Ctrl+A/C/X/V/Z/Y. Column menus, filters, moving a column and opening a detail row all work without a mouse |
 | Export | CSV |
 | Look | Light, dark and system themes, three densities, every colour and size a CSS custom property |
-| Text | Every string the grid shows can be replaced through `localeText` |
+| Text | Every string the grid shows can be replaced through `localeText`, and `rtl` lays the grid out from right to left |
 | Rendering | Renders on the server, so it works in the Next.js App Router without a loading flash |
 
 ## Packages
@@ -300,7 +300,6 @@ These are planned and open for contribution:
 - Tree data and pivoting
 - Excel export, and your own items in the right-click menu
 - Repeating several rows or carrying on a series from the keyboard (Ctrl+D copies one row down)
-- Right-to-left layout
 
 ## Development
 

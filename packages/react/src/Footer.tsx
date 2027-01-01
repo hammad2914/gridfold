@@ -2,7 +2,7 @@ import { formatText, type GridStore } from '@gridfold/core';
 import type { ReactElement, ReactNode } from 'react';
 import { formatCount } from './context';
 import { Dropdown } from './controls';
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, FirstIcon, GroupIcon, LastIcon } from './icons';
+import { BackIcon, CloseIcon, FirstIcon, ForwardIcon, GroupIcon, LastIcon } from './icons';
 
 /** The columns rows are grouped by, each with a button to stop grouping by it. */
 export function GroupBar({ store }: { store: GridStore }): ReactElement {
@@ -18,7 +18,7 @@ export function GroupBar({ store }: { store: GridStore }): ReactElement {
           const name = store.getColumn(colId)?.headerName ?? colId;
           return (
             <span key={colId} className="gf-group-chip">
-              {i > 0 && <ChevronRightIcon />}
+              {i > 0 && <ForwardIcon />}
               <span className="gf-group-chip-body">
                 {name}
                 <button
@@ -42,12 +42,14 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <span className="gf-stat">
       <span className="gf-stat-label">{label}</span>
-      <span className="gf-stat-value">{value}</span>
+      <span className="gf-stat-value" dir="auto">
+        {value}
+      </span>
     </span>
   );
 }
 
-/** Row counts on the left; totals of the selected cells on the right. */
+/** Row counts first; totals of the selected cells at the end. */
 export function StatusBar({ store }: { store: GridStore }): ReactElement {
   const text = store.getLocaleText();
   const total = store.getTotalRowCount();
@@ -101,7 +103,7 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
           onPick={(i) => store.setPageSize(sizes[i]!)}
         />
       </span>
-      <span className="gf-page-range" aria-live="polite">
+      <span className="gf-page-range" aria-live="polite" dir="auto">
         {formatText(text.pageRange, { from: formatCount(from), to: formatCount(to), total: formatCount(total) })}
       </span>
       <span className="gf-page-buttons">
@@ -121,7 +123,7 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
           disabled={page === 0}
           onClick={() => store.setPage(page - 1)}
         >
-          <ChevronLeftIcon />
+          <BackIcon />
         </button>
         <button
           type="button"
@@ -130,7 +132,7 @@ export function Pagination({ store }: { store: GridStore }): ReactElement {
           disabled={page >= pageCount - 1}
           onClick={() => store.setPage(page + 1)}
         >
-          <ChevronRightIcon />
+          <ForwardIcon />
         </button>
         <button
           type="button"
