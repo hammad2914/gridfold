@@ -178,8 +178,6 @@ Often you do not need a component. These options style the built-in cell:
 
 ## Cells that span rows {#spanning-rows}
 
-{{badge Next release}}
-
 With `spanRows`, rows that follow each other with the same value show it once, in one tall cell. While you
 scroll through a long one, its value stays in view.
 

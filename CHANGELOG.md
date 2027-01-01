@@ -3,7 +3,7 @@
 What changed in each version of `@gridfold/core` and `@gridfold/react`. Both packages always carry the
 same version. Before 1.0, a minor version (0.x) may change the API.
 
-## Unreleased
+## 0.4.0 (2027-01-01)
 
 - Tall cells: with `spanRows` on a column, rows that follow each other with the same value share one cell,
   or the ones a function of yours joins. The value stays in view while you scroll past. Selecting, copying,
