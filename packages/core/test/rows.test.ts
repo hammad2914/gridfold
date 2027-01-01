@@ -37,6 +37,111 @@ describe('sorting', () => {
     expect(shownIds(store)).toEqual([2, 5, 7, 1, 3, 4, 6, 8]);
   });
 
+  it('sorts a long list by several columns, keeping ties in data order', () => {
+    // Long enough that a sort may collect rows per value rather than compare them in pairs.
+    const rows = Array.from({ length: 1200 }, (_, i) => ({
+      id: i,
+      name: `row ${i % 5}`,
+      country: ['spain', 'USA', 'Germany', null][i % 4],
+      stock: i % 7 === 0 ? null : (i * 13) % 50,
+      price: i % 11,
+      date: null,
+      open: i % 2 === 0,
+    }));
+    const store = makeStore({ rowData: rows, getRowId: ({ data }) => data.id });
+    store.setSortModel([
+      { colId: 'country', sort: 'asc' },
+      { colId: 'stock', sort: 'desc' },
+    ]);
+
+    const countryKey = (row: (typeof rows)[number]) => (row.country === null ? null : row.country.toLowerCase());
+    const expected = [...rows]
+      .sort((a, b) => {
+        const ca = countryKey(a);
+        const cb = countryKey(b);
+        if (ca !== cb) {
+          if (ca === null) return -1;
+          if (cb === null) return 1;
+          return ca < cb ? -1 : 1;
+        }
+        if (a.stock !== b.stock) {
+          // Blanks go first going up and last going down.
+          if (a.stock === null) return 1;
+          if (b.stock === null) return -1;
+          return b.stock - a.stock;
+        }
+        return 0;
+      })
+      .map((row) => row.id);
+
+    expect(shownIds(store)).toEqual(expected);
+    expect(shownIds(store)).toHaveLength(1200);
+    store.setSortModel([{ colId: 'country', sort: 'desc' }]);
+    expect(shownIds(store)[0]).toBe(rows[1]!.id);
+  });
+
+  it('orders rows tied at Infinity by the next column', () => {
+    const rows = [
+      { ...makeItems()[0]!, id: 1, stock: Infinity, price: 2 },
+      { ...makeItems()[0]!, id: 2, stock: Infinity, price: 1 },
+      { ...makeItems()[0]!, id: 3, stock: 10, price: 3 },
+      { ...makeItems()[0]!, id: 4, stock: -Infinity, price: 2 },
+      { ...makeItems()[0]!, id: 5, stock: -Infinity, price: 1 },
+    ];
+    const store = makeStore({ rowData: rows });
+    store.setSortModel([
+      { colId: 'stock', sort: 'asc' },
+      { colId: 'price', sort: 'asc' },
+    ]);
+    expect(shownIds(store)).toEqual([5, 4, 3, 2, 1]);
+    store.setSortModel([
+      { colId: 'stock', sort: 'desc' },
+      { colId: 'price', sort: 'asc' },
+    ]);
+    expect(shownIds(store)).toEqual([2, 1, 3, 5, 4]);
+  });
+
+  it('only touches later columns where earlier ones leave ties', () => {
+    const make = (prefix: string, counter: { reads: number; compared: number }) =>
+      makeStore({
+        rowData: makeItems().map((item, i) => ({ ...item, id: i + 1, name: `${prefix}-${i % (prefix === 'unique' ? 8 : 3)}` })),
+        columnDefs: [
+          { field: 'name' },
+          {
+            colId: 'second',
+            valueGetter: ({ data }) => {
+              counter.reads++;
+              return data!.price;
+            },
+            comparator: (a: number, b: number) => {
+              counter.compared++;
+              return a - b;
+            },
+          },
+        ],
+      });
+
+    const uniqueCounter = { reads: 0, compared: 0 };
+    const uniqueStore = make('unique', uniqueCounter);
+    uniqueStore.setSortModel([
+      { colId: 'name', sort: 'asc' },
+      { colId: 'second', sort: 'asc' },
+    ]);
+    expect(shownIds(uniqueStore)).toHaveLength(8);
+    expect(uniqueCounter.reads).toBe(0);
+    expect(uniqueCounter.compared).toBe(0);
+
+    const tiedCounter = { reads: 0, compared: 0 };
+    const tiedStore = make('group', tiedCounter);
+    tiedStore.setSortModel([
+      { colId: 'name', sort: 'asc' },
+      { colId: 'second', sort: 'asc' },
+    ]);
+    expect(shownIds(tiedStore)).toHaveLength(8);
+    expect(tiedCounter.reads).toBeGreaterThan(0);
+    expect(tiedCounter.compared).toBeGreaterThan(0);
+  });
+
   it('cycles asc, desc, none on toggle, and adds columns with multi', () => {
     const store = makeStore();
     store.toggleSort('stock');
