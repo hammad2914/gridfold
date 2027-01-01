@@ -130,8 +130,6 @@ const french: Partial<LocaleText> = {
 
 ## Right to left {#right-to-left}
 
-{{badge Next release}}
-
 `rtl` lays the grid out from right to left, for languages such as Arabic, Hebrew, Persian and Urdu:
 
 {{example right-to-left}}
