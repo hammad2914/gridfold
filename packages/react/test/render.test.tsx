@@ -182,3 +182,35 @@ describe('DataGrid on the server', () => {
     expect(html).toContain('aria-label="Loading…"');
   });
 });
+
+describe('cells that rows share', () => {
+  const shared: ColDef<{ id: number; kind: string; shelf: string; name: string }>[] = [
+    { field: 'kind', spanRows: true, pinned: 'left' },
+    { field: 'shelf', spanRows: true },
+    { field: 'name', colSpan: () => 3 },
+    { colId: 'again', field: 'kind', spanRows: true },
+  ];
+  const rows = [
+    { id: 1, kind: 'Fruit', shelf: 'Top', name: 'Apple' },
+    { id: 2, kind: 'Fruit', shelf: 'Low', name: 'Banana' },
+    { id: 3, kind: 'Fruit', shelf: 'Low', name: 'Cherry' },
+    { id: 4, kind: 'Nut', shelf: 'Low', name: 'Almond' },
+  ];
+
+  it('are drawn once, beside a section of the right width for every pinned side', () => {
+    const html = renderToString(<DataGrid columnDefs={shared} rowData={rows} />);
+    expect(html.match(/>Fruit<\/span>/g)).toHaveLength(2);
+    expect(html.match(/>Low<\/span>/g)).toHaveLength(1);
+    expect(html.match(/aria-rowspan="3"/g)).toHaveLength(3);
+    // The tall cell for the shelf starts in a row without a tall pinned cell, and must not slide under it.
+    const tallRows = html.split('class="gf-tall-row"').slice(1);
+    expect(tallRows).toHaveLength(2);
+    for (const row of tallRows) expect(row).toContain('gf-pinned-left');
+  });
+
+  it('are not covered by a cell that spans columns', () => {
+    const html = renderToString(<DataGrid columnDefs={shared} rowData={rows} />);
+    const name = /style="left:160px;width:(\d+)px"[^>]*data-col-id="name"/.exec(html);
+    expect(name?.[1]).toBe('160');
+  });
+});

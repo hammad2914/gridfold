@@ -3,6 +3,14 @@
 What changed in each version of `@gridfold/core` and `@gridfold/react`. Both packages always carry the
 same version. Before 1.0, a minor version (0.x) may change the API.
 
+## Unreleased
+
+- Tall cells: with `spanRows` on a column, rows that follow each other with the same value share one cell,
+  or the ones a function of yours joins. The value stays in view while you scroll past. Selecting, copying,
+  editing, filling and the keyboard treat it as one cell.
+- The demo has a sixth grid, a timetable that can be arranged by day, teacher or room.
+- Focus stays in the grid when a change of value redraws the focused cell in another place.
+
 ## 0.3.0 (2026-12-31)
 
 - Dates are picked from the grid's own calendar, in filters and in cells, and typed as `2024-03-05`. It

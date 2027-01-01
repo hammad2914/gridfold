@@ -111,7 +111,7 @@ describe('the pages', () => {
         for (const href of links(inlineOf(block))) {
           if (/^(https?:|mailto:)/.test(href)) continue;
           const [page, anchor] = href.split('#') as [string, string | undefined];
-          const target = page === '' ? doc : /^\/demo\/((budget|weather|recipes|library)\/)?$/.test(page) ? null : byHref.get(page);
+          const target = page === '' ? doc : /^\/demo\/((budget|weather|recipes|timetable|library)\/)?$/.test(page) ? null : byHref.get(page);
           if (target === undefined) broken.push(`${doc.slug}: ${href} (no such page; pages end with a slash)`);
           else if (target && anchor && !anchorsOf(target).has(anchor)) broken.push(`${doc.slug}: ${href} (no such place)`);
         }

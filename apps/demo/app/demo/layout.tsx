@@ -7,6 +7,7 @@ const GRIDS = [
   { href: '/demo/budget/', name: 'Budget' },
   { href: '/demo/weather/', name: 'Weather' },
   { href: '/demo/recipes/', name: 'Recipes' },
+  { href: '/demo/timetable/', name: 'Timetable' },
   { href: '/demo/library/', name: 'Library' },
 ];
 

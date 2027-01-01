@@ -39,7 +39,7 @@ export function People({ people }: { people: Person[] }) {
 | Area | Features |
 | --- | --- |
 | Rows | Row and column virtualization (the demo runs up to 1,000,000 rows), per-row heights, pagination, rows fetched from a server as they come into view, rows pinned to the top or bottom, a total row |
-| Columns | Resize, drag to reorder, pin left or right, hide and show, column chooser, fit to content, flex widths, multi-level header groups, column types, column spanning |
+| Columns | Resize, drag to reorder, pin left or right, hide and show, column chooser, fit to content, flex widths, multi-level header groups, column types, cells that span columns or rows |
 | Sorting | Click to sort, Shift-click for several columns, custom comparators |
 | Filtering | Text, number, date and value-list (set) filters, filter boxes under the headers, quick search across columns, external and custom filters |
 | Grouping | Group by any number of columns, group bar, aggregation (`sum`, `avg`, `min`, `max`, `count`, `first`, `last`, or your own function) |
@@ -132,7 +132,7 @@ column picks up through `type`.
 | `cellRenderer`, `cellRendererParams` | A component that draws the cell |
 | `align`, `cellClass`, `cellClassRules`, `cellStyle` | Appearance |
 | `tooltipField`, `tooltipValueGetter` | Tooltips |
-| `colSpan` | A cell that covers several columns |
+| `colSpan`, `spanRows` | A cell that covers several columns, or several rows with the same value |
 | `rowGroup`, `rowGroupIndex`, `enableRowGroup`, `aggFunc` | Grouping and totals |
 | `showDetailToggle` | Which column holds the master/detail arrow |
 
@@ -296,7 +296,6 @@ GridFold is its own code base and is **not a drop-in replacement**. The differen
 
 These are planned and open for contribution:
 
-- Row spanning
 - Grouping, totals and detail rows for rows fetched in parts from a server
 - Tree data and pivoting
 - Excel export, and your own items in the right-click menu

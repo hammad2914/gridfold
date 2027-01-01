@@ -1,4 +1,5 @@
 import {
+  clamp,
   getPath,
   rangeBounds,
   type CellParams,
@@ -11,6 +12,7 @@ import {
   type ResolvedColumn,
   type ResolvedColumns,
   type RowNode,
+  type RowSpan,
 } from '@gridfold/core';
 import {
   memo,
@@ -122,6 +124,10 @@ interface CellProps {
   toggle: 0 | 1 | 2;
   /** This cell names the total row. */
   totalLabel: boolean;
+  /** How many rows share this cell. */
+  rowSpan: number;
+  /** The height of the first of them. The content is at least that high, so it lines up with that row. */
+  firstRowHeight: number;
   cellVersion: number;
   renderVersion: number;
 }
@@ -223,7 +229,7 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
           checked={!!value}
           disabled={!editable}
           aria-label={column.headerName}
-          onChange={() => store.setCellValue(node, column.colId, !value, 'edit')}
+          onChange={() => store.setWholeCell(node, column.colId, () => !value, 'edit')}
         />
       );
     }
@@ -299,13 +305,21 @@ const Cell = memo(function Cell(props: CellProps): ReactElement {
       className={className}
       style={style}
       aria-colindex={column.index + 1}
+      aria-rowspan={props.rowSpan > 1 ? props.rowSpan : undefined}
       aria-selected={props.rangeClass !== '' ? true : undefined}
       aria-label={waiting && !node.failed && !column.isSelection ? text.loading : undefined}
       data-col-id={column.colId}
       tabIndex={props.focused ? 0 : -1}
       title={tooltip}
     >
-      {content}
+      {props.rowSpan > 1 ? (
+        // Follows the view down the cell, so the value is in sight as long as the cell is.
+        <div className="gf-tall-content" style={{ minHeight: props.firstRowHeight }}>
+          {content}
+        </div>
+      ) : (
+        content
+      )}
       {props.fillHandle && <span className="gf-fill-handle" aria-hidden="true" />}
     </div>
   );
@@ -336,6 +350,8 @@ interface RowProps {
   rangeSig: string;
   fillSig: string;
   fillHandleColId: string | null;
+  /** Indexes of the columns whose cell this row shares with other rows, joined by commas. */
+  shared: string;
   /** The column that carries the master/detail button, or null when the feature is off. */
   toggleColId: string | null;
   viewportWidth: number;
@@ -403,6 +419,10 @@ const Row = memo(function Row(props: RowProps): ReactElement {
       ? displayed.all.find((c) => !c.isSelection && !(c.colId in node.aggData!))?.colId
       : undefined;
 
+  // Cells shared with other rows are drawn over the rows, by the body.
+  const sharedColumns = props.shared === '' ? null : new Set(props.shared.split(',').map(Number));
+  const spanColumns = props.hasColSpan ? store.getSpanColumns() : [];
+
   const renderSection = (columns: Column[], from: number, to: number): ReactNode[] => {
     const cells: ReactNode[] = [];
     const draw = (column: Column, width: number, covered: Column[] = [column]) => {
@@ -428,6 +448,8 @@ const Row = memo(function Row(props: RowProps): ReactElement {
           expanded={column.isAutoGroup || toggle === 2 ? props.expanded : false}
           toggle={toggle}
           totalLabel={totalColId === column.colId}
+          rowSpan={1}
+          firstRowHeight={0}
           cellVersion={props.cellVersion}
           renderVersion={props.renderVersion}
         />
@@ -436,13 +458,15 @@ const Row = memo(function Row(props: RowProps): ReactElement {
 
     for (let i = from; i <= to; i++) {
       const column = columns[i]!;
+      if (sharedColumns?.has(column.index)) continue;
       let width = column.width;
-      if (props.hasColSpan && column.def.colSpan && node.kind === 'data') {
-        const span = Math.min(
-          columns.length - i,
-          Math.max(1, Math.floor(column.def.colSpan(store.getCellParams(node, column.colId)!) || 1))
-        );
-        for (let k = 1; k < span; k++) width += columns[i + k]!.width;
+      if (props.hasColSpan && column.def.colSpan && node.kind === 'data' && !spanColumns.includes(column)) {
+        const wanted = Math.floor(column.def.colSpan(store.getCellParams(node, column.colId)!) || 1);
+        let span = 1;
+        while (span < wanted && i + span < columns.length && !spanColumns.includes(columns[i + span]!)) {
+          width += columns[i + span]!.width;
+          span++;
+        }
         draw(column, width, columns.slice(i, i + span));
         i += span - 1;
         continue;
@@ -455,7 +479,7 @@ const Row = memo(function Row(props: RowProps): ReactElement {
     for (const colId of [props.focusedColId, props.editingColId]) {
       if (colId === null) continue;
       const index = columns.findIndex((c) => c.colId === colId);
-      if (index !== -1 && (index < from || index > to) && !cells.some((c) => (c as ReactElement).key === colId)) {
+      if (index !== -1 && !sharedColumns?.has(columns[index]!.index) && (index < from || index > to) && !cells.some((c) => (c as ReactElement).key === colId)) {
         draw(columns[index]!, columns[index]!.width);
       }
     }
@@ -543,6 +567,7 @@ export function PinnedRows({
           rangeSig=""
           fillSig=""
           fillHandleColId={null}
+          shared=""
           toggleColId={null}
           viewportWidth={0}
           hasColSpan={hasColSpan}
@@ -610,35 +635,30 @@ export function Body(props: BodyProps): ReactElement {
 
   const bounds = useMemo(() => {
     // One selected cell is shown by the focus ring alone.
-    const only = ranges.length === 1 ? ranges[0]! : null;
-    if (only && only.startRow === only.endRow && only.startColId === only.endColId) return [];
     const list: RangeBounds[] = [];
     for (const r of ranges) {
-      const b = rangeBounds(r, displayed);
+      const b = store.getRangeBounds(r);
       if (b) list.push(b);
     }
-    return list;
-  }, [ranges, displayed]);
+    return list.length === 1 && store.isOneCell(list[0]!) ? [] : list;
+    // A change of value can change which rows share a cell, and so how far a range reaches.
+  }, [store, ranges, displayed, rows, cellVersion]);
 
   const fillBounds = useMemo(() => {
     const target = fillTo ? store.getFillRange(fillTo.rowIndex, fillTo.colId) : null;
     const b = target ? rangeBounds(target, displayed) : null;
     return b ? [b] : [];
-  }, [store, fillTo, ranges, displayed]);
+  }, [store, fillTo, ranges, displayed, rows, cellVersion]);
 
   // The handle sits on the last cell of the range, when the range has a column that can be edited.
   const fillCorner = useMemo(() => {
     if (!canFill || ranges.length !== 1) return null;
-    const b = rangeBounds(ranges[0]!, displayed);
+    const b = store.getRangeBounds(ranges[0]!);
     if (!b || !displayed.all.slice(b.left, b.right + 1).some((c) => c.def.editable)) return null;
     return { rowIndex: Math.min(b.bottom, rows.length - 1), colId: displayed.all[b.right]!.colId };
-  }, [canFill, ranges, displayed, rows.length]);
+  }, [store, canFill, ranges, displayed, rows, cellVersion]);
 
-  const toggleColId = useMemo(() => {
-    if (!masterDetail) return null;
-    const marked = displayed.all.find((c) => c.def.showDetailToggle);
-    return (marked ?? displayed.all.find((c) => !c.isSelection && !c.isAutoGroup))?.colId ?? null;
-  }, [masterDetail, displayed]);
+  const toggleColId = store.getDetailToggleColumn();
 
   /* ---------------- which rows to draw ---------------- */
 
@@ -662,18 +682,145 @@ export function Body(props: BodyProps): ReactElement {
     return top < -height || top + height > props.height ? -height : top;
   };
 
+  /* ---------------- cells that several rows share ---------------- */
+
+  const spanColumns = store.getSpanColumns();
+  /** The columns of each drawn row that are drawn in a tall cell, and the tall cells by their first row. */
+  const shared = new Map<number, string>();
+  const tall = new Map<number, Map<Column, RowSpan>>();
+  if (spanColumns.length > 0) {
+    for (const index of indexes) {
+      const columns: number[] = [];
+      for (const column of spanColumns) {
+        const span = store.getRowSpan(index, column.colId);
+        if (span.start === span.end) continue;
+        columns.push(column.index);
+        const place = displayed.center.indexOf(column);
+        const inView = column.pinned !== null || (place >= range.colStart && place <= range.colEnd);
+        if (!inView && focus?.colId !== column.colId && editing?.colId !== column.colId) continue;
+        let cells = tall.get(span.start);
+        if (!cells) tall.set(span.start, (cells = new Map()));
+        cells.set(column, span);
+      }
+      if (columns.length > 0) shared.set(index, columns.join(','));
+    }
+  }
+
+  /** The rows a tall cell is drawn beside, and its place in the body. */
+  const placeOf = ({ start, end }: RowSpan) => {
+    // Only the part beside the drawn rows, as a cell can be taller than a browser can draw. One that is
+    // out of view, and kept for the focus or the editor in it, is as high as its first row.
+    const inView = start <= range.rowEnd && end >= range.rowStart;
+    const from = inView ? Math.max(start, range.rowStart) : start;
+    const to = inView ? Math.min(end, range.rowEnd) : start;
+    // The line under the last row stays in sight.
+    return { from, to, top: topOf(from), height: layout.top(to) + layout.height(to) - layout.top(from) - 1 };
+  };
+
+  const renderTallCell = (column: Column, span: RowSpan, rowTop: number): ReactElement => {
+    const { start, end } = span;
+    const { from, to, top, height } = placeOf(span);
+    const holds = (index: number) => index >= start && index <= end;
+    let allSelected = !!settings;
+    for (let i = from; i <= to && allSelected; i++) allSelected = selected.has(rows[i]!.id);
+    const isEditing = !!editing && editing.colId === column.colId && holds(editingIndex);
+    const classFor = (list: RangeBounds[], name: 'range' | 'fill') => {
+      const signature = list
+        .filter((b) => b.top <= start && b.bottom >= end)
+        .map((b) => `${b.left}-${b.right}${b.top === start ? 't' : ''}${b.bottom === end ? 'b' : ''};`);
+      return rangeClass(parseSignature(signature.join('')), column.index, name);
+    };
+    return (
+      <div
+        key={column.colId}
+        className={cx('gf-tall', allSelected && 'gf-tall-selected')}
+        style={{ top: top - rowTop, left: column.left, width: column.width, height }}
+      >
+        <Cell
+          store={store}
+          resolved={resolved.byId.get(column.colId)!}
+          column={column}
+          node={rows[start]!}
+          rowIndex={start}
+          left={0}
+          width={column.width}
+          focused={!!focus && focus.colId === column.colId && holds(focus.rowIndex)}
+          editing={isEditing}
+          editKey={isEditing ? editing.initialKey : null}
+          rangeClass={classFor(bounds, 'range')}
+          fillClass={classFor(fillBounds, 'fill')}
+          fillHandle={!!fillCorner && fillCorner.colId === column.colId && holds(fillCorner.rowIndex)}
+          selectState={0}
+          expanded={false}
+          toggle={0}
+          totalLabel={false}
+          rowSpan={end - start + 1}
+          firstRowHeight={layout.height(start) - 1}
+          cellVersion={cellVersion}
+          renderVersion={renderVersion}
+        />
+      </div>
+    );
+  };
+
+  /** The tall cells that begin in one row, laid over the rows in the same three sections. */
+  const renderTallRow = (index: number, cells: Map<Column, RowSpan>): ReactElement => {
+    const places = Array.from(cells.values(), placeOf);
+    const top = Math.min(...places.map((place) => place.top));
+    const height = Math.max(...places.map((place) => place.top + place.height)) - top;
+    const section = (side: 'left' | 'right' | null) =>
+      Array.from(cells)
+        .filter(([column]) => column.pinned === side)
+        .map(([column, span]) => renderTallCell(column, span, top));
+    return (
+      <div
+        key={`tall:${keyByPlace ? index : rows[index]!.id}`}
+        role="row"
+        className="gf-tall-row"
+        aria-rowindex={props.rowsAbove + index + 1}
+        data-row-index={index}
+        style={{ top, height }}
+      >
+        {displayed.left.length > 0 && (
+          <div className="gf-pinned gf-pinned-left" style={{ width: displayed.leftWidth }}>
+            {section('left')}
+          </div>
+        )}
+        <div className="gf-center" style={{ width: displayed.centerWidth }}>
+          {section(null)}
+        </div>
+        {displayed.right.length > 0 && (
+          <div className="gf-pinned gf-pinned-right" style={{ width: displayed.rightWidth }}>
+            {section('right')}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   /* ---------------- pointer handling, delegated from the cells ---------------- */
 
-  const cellAt = (target: EventTarget | null): { rowIndex: number; colId: string; el: HTMLElement } | null => {
+  /** The cell under the pointer. In a tall cell `rowIndex` is the row beside the pointer; `firstRow` is the cell's own. */
+  const cellAt = (
+    target: EventTarget | null,
+    clientY: number
+  ): { rowIndex: number; firstRow: number; colId: string; el: HTMLElement } | null => {
     if (!(target instanceof Element)) return null;
     const el = target.closest<HTMLElement>('.gf-cell, .gf-detail');
     if (!el || !el.classList.contains('gf-cell')) return null;
-    const rowEl = el.closest<HTMLElement>('.gf-row');
+    const rowEl = el.closest<HTMLElement>('[data-row-index]');
     // A grid inside a detail row has rows of its own; those are not ours.
     if (!rowEl || rowEl.parentElement !== bodyRef.current) return null;
     const colId = el.dataset.colId;
-    const rowIndex = Number(rowEl.dataset.rowIndex);
-    return colId === undefined || Number.isNaN(rowIndex) ? null : { rowIndex, colId, el };
+    const firstRow = Number(rowEl.dataset.rowIndex);
+    if (colId === undefined || Number.isNaN(firstRow)) return null;
+    let rowIndex = firstRow;
+    if (rowEl.classList.contains('gf-tall-row')) {
+      const { start, end } = store.getRowSpan(firstRow, colId);
+      const y = clientY - bodyRef.current!.getBoundingClientRect().top + props.shift;
+      rowIndex = clamp(layout.indexAt(y), start, end);
+    }
+    return { rowIndex, firstRow, colId, el };
   };
 
   const isInteractive = (target: EventTarget | null, cell: HTMLElement): boolean => {
@@ -739,7 +886,7 @@ export function Body(props: BodyProps): ReactElement {
         ? Math.min(Math.max(x, centerLeft + 2), centerRight - 2)
         : Math.min(Math.max(x, rect.left + 2), right - 2);
       const py = Math.min(Math.max(y, rect.top + props.topInset + 2), bottom - 2);
-      const cell = cellAt(document.elementFromPoint(px, py));
+      const cell = cellAt(document.elementFromPoint(px, py), py);
       if (cell) onCell(cell);
     };
 
@@ -815,14 +962,14 @@ export function Body(props: BodyProps): ReactElement {
 
   const onMouseDown = (event: ReactMouseEvent) => {
     if (event.button !== 0) return;
-    const cell = cellAt(event.target);
+    const cell = cellAt(event.target, event.clientY);
     if (!cell) return;
     if (event.target instanceof Element && event.target.classList.contains('gf-fill-handle')) {
       startDragFill(event);
       return;
     }
     const current = store.getEditingCell();
-    if (current && current.colId === cell.colId && store.getRowIndex(current.rowId) === cell.rowIndex) return;
+    if (current && current.colId === cell.colId && store.getRowIndex(current.rowId) === cell.firstRow) return;
     if (store.getColumn(cell.colId)?.def.suppressNavigable) return;
 
     const interactive = isInteractive(event.target, cell.el);
@@ -840,7 +987,7 @@ export function Body(props: BodyProps): ReactElement {
 
   const onMouseOver = (event: ReactMouseEvent) => {
     if (!dragTo.current) return;
-    const cell = cellAt(event.target);
+    const cell = cellAt(event.target, event.clientY);
     if (cell) dragTo.current(cell);
   };
 
@@ -848,13 +995,13 @@ export function Body(props: BodyProps): ReactElement {
     cellEvent: 'onCellClicked' | 'onCellDoubleClicked',
     rowEvent: 'onRowClicked' | 'onRowDoubleClicked',
     node: RowNode,
-    cell: { rowIndex: number; colId: string },
+    cell: { rowIndex: number; firstRow: number; colId: string },
     event: ReactMouseEvent
   ) => {
     const onCell = store.getOption(cellEvent);
     if (onCell) {
-      const params = store.getCellParams(node, cell.colId);
-      if (params) onCell({ ...params, rowIndex: cell.rowIndex, event });
+      const params = store.getCellParams(rows[cell.firstRow]!, cell.colId);
+      if (params) onCell({ ...params, rowIndex: cell.firstRow, event });
     }
     store.getOption(rowEvent)?.({
       node,
@@ -868,7 +1015,7 @@ export function Body(props: BodyProps): ReactElement {
 
   const onClick = (event: ReactMouseEvent) => {
     if (skipClick.current) return;
-    const cell = cellAt(event.target);
+    const cell = cellAt(event.target, event.clientY);
     const node = cell ? rows[cell.rowIndex] : undefined;
     if (!cell || !node || node.kind === 'loading') return;
     fire('onCellClicked', 'onRowClicked', node, cell, event);
@@ -883,7 +1030,7 @@ export function Body(props: BodyProps): ReactElement {
   };
 
   const onDoubleClick = (event: ReactMouseEvent) => {
-    const cell = cellAt(event.target);
+    const cell = cellAt(event.target, event.clientY);
     const node = cell ? rows[cell.rowIndex] : undefined;
     if (!cell || !node || node.kind === 'loading') return;
     fire('onCellDoubleClicked', 'onRowDoubleClicked', node, cell, event);
@@ -944,6 +1091,7 @@ export function Body(props: BodyProps): ReactElement {
             rangeSig={bounds.length > 0 ? rangeSignature(bounds, index) : ''}
             fillSig={fillBounds.length > 0 ? rangeSignature(fillBounds, index) : ''}
             fillHandleColId={fillCorner && fillCorner.rowIndex === index ? fillCorner.colId : null}
+            shared={shared.get(index) ?? ''}
             toggleColId={toggleColId}
             viewportWidth={props.viewportWidth}
             hasColSpan={props.hasColSpan}
@@ -954,6 +1102,7 @@ export function Body(props: BodyProps): ReactElement {
           />
         );
       })}
+      {Array.from(tall, ([index, cells]) => renderTallRow(index, cells))}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import PinnedRows from './pinned-rows';
 import QuickStart from './quick-start';
 import RowsFromAServer from './rows-from-a-server';
 import Selection from './selection';
+import SpanningRows from './spanning-rows';
 import Theming from './theming';
 import Transactions from './transactions';
 
@@ -24,6 +25,7 @@ export const EXAMPLES: Record<string, { title: string; Component: ComponentType 
   features: { title: 'Filters, editing and a status bar', Component: Features },
   'grid-api': { title: 'Buttons that call the API', Component: GridApiExample },
   columns: { title: 'Header groups, a pinned column and computed values', Component: Columns },
+  'spanning-rows': { title: 'A week in which days share a cell', Component: SpanningRows },
   transactions: { title: 'Adding, changing and removing rows', Component: Transactions },
   'pinned-rows': { title: 'Rows that stay in place, and a total', Component: PinnedRows },
   pagination: { title: 'Pages of five rows', Component: Pagination },

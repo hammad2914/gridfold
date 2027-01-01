@@ -61,7 +61,6 @@ these today, GridFold is not the right choice yet:
 - Tree data and pivoting
 - Excel export. CSV export is built in
 - Charts made from the grid's data
-- Row spanning. Column spanning is built in
 - Your own items in the right-click menu
 - Right-to-left layout
 - Components for Angular and Vue. The engine, `@gridfold/core`, has no framework in it, so they can be

@@ -107,3 +107,29 @@
   width: 2.9em;
   text-align: right;
 }
+
+/* The timetable. The first column says where in the week you are, so it is set like a heading. */
+.timetable-first {
+  font-size: 1.08em;
+  font-weight: 650;
+}
+
+.booked {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  width: 100%;
+}
+
+.booked-left {
+  flex: none;
+  width: 4.2em;
+}
+
+.booked-full {
+  color: var(--ink-soft);
+}
+
+.booked-full .progress-fill {
+  background: var(--ink-soft);
+}

@@ -4,4 +4,4 @@
  *
  * Empty this list when a release is made (see "Releasing" in CONTRIBUTING.md).
  */
-export const UNRELEASED: string[] = [];
+export const UNRELEASED: string[] = ['spanRows'];

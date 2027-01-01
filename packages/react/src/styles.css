@@ -639,15 +639,70 @@ button.gf-header-label {
   background: var(--gf-row-border);
 }
 
-.gf-cell.gf-align-right > .gf-cell-content {
+.gf-cell.gf-align-right > .gf-cell-content,
+.gf-cell.gf-align-right > .gf-tall-content > .gf-cell-content {
   text-align: right;
 }
 
-.gf-cell.gf-align-center > .gf-cell-content {
+.gf-cell.gf-align-center > .gf-cell-content,
+.gf-cell.gf-align-center > .gf-tall-content > .gf-cell-content {
   text-align: center;
 }
 
 .gf-cell.gf-align-center {
+  justify-content: center;
+}
+
+/* Cells that several rows share. They lie over the rows, which leave their place empty. */
+
+.gf-tall-row {
+  --gf-row-bg: var(--gf-bg);
+  position: absolute;
+  left: 0;
+  display: flex;
+  width: 100%;
+  pointer-events: none;
+}
+
+/* The rows are seen, and used, between the tall cells. The line beside a pinned section is drawn again,
+   because a tall cell next to it hides the ends of the lines it is made of. */
+.gf-tall-row > .gf-pinned {
+  background: none;
+}
+
+.gf-tall-row > .gf-pinned-left,
+.gf-grid[data-gf-scrolled] .gf-tall-row > .gf-pinned-left {
+  box-shadow: 1px 0 0 var(--gf-border);
+}
+
+/* Hides the lines between the rows. */
+.gf-tall {
+  position: absolute;
+  pointer-events: auto;
+  background: var(--gf-bg);
+}
+
+.gf-tall.gf-tall-selected {
+  background: var(--gf-selected-bg);
+}
+
+/* Cut off without becoming a scroller, which would hold on to the content that has to follow the view. */
+.gf-tall > .gf-cell:not(.gf-cell-editing) {
+  overflow: clip;
+}
+
+.gf-tall-content {
+  position: sticky;
+  top: var(--gf-top-inset, 0px);
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gf-align-center > .gf-tall-content {
   justify-content: center;
 }
 

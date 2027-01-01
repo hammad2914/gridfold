@@ -370,7 +370,15 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
 
   const focusRequested = useRef(false);
 
+  /** The cell the browser's focus is on, for when that cell is drawn anew in another place. */
+  const focusedElement = useRef<HTMLElement | null>(null);
+
   const applyCellFocus = useCallback(() => {
+    // A change of value can join a cell with its neighbours or take it apart, and focus stays with it.
+    if (focusedElement.current && !focusedElement.current.isConnected) {
+      focusedElement.current = null;
+      if (store.getSpanColumns().length > 0 && document.activeElement === document.body) focusRequested.current = true;
+    }
     if (!focusRequested.current) return;
     const focus = store.getFocusedCell();
     if (!focus || store.getEditingCell()) {
@@ -378,7 +386,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
       return;
     }
     const cell = viewportRef.current?.querySelector<HTMLElement>(
-      `:scope > .gf-canvas > .gf-body > .gf-row[data-row-index="${focus.rowIndex}"] .gf-cell[data-col-id="${quoted(focus.colId)}"]`
+      `:scope > .gf-canvas > .gf-body > [data-row-index="${store.getRowSpan(focus.rowIndex, focus.colId).start}"] .gf-cell[data-col-id="${quoted(focus.colId)}"]`
     );
     if (cell) {
       focusRequested.current = false;
@@ -507,7 +515,8 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
     const toggleBoolean = (): boolean => {
       if (!focus || !node || !column || node.kind !== 'data' || !isBooleanColumn(column.def)) return false;
       if (store.isCellEditable(node, column.colId)) {
-        store.setCellValue(node, column.colId, !store.getValue(column.colId, node), 'edit');
+        const next = !store.getValue(column.colId, node);
+        store.setWholeCell(node, column.colId, () => next, 'edit');
       }
       return true;
     };
@@ -641,7 +650,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
     // Text boxes and links keep the browser's own menu, which knows more about them.
     if (isTextEntry(target) || target.closest('a[href]')) return;
     const cell = target.closest<HTMLElement>('.gf-body .gf-cell');
-    const rowIndex = Number(cell?.closest<HTMLElement>('.gf-row')?.dataset.rowIndex ?? NaN);
+    const rowIndex = Number(cell?.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex ?? NaN);
     const colId = cell?.dataset.colId;
     const column = colId === undefined ? undefined : store.getDisplayedColumns().byId.get(colId);
     if (!cell || !column || Number.isNaN(rowIndex) || column.isSelection || column.def.suppressNavigable) return;
@@ -649,7 +658,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
 
     // The menu acts on the selected cells. A cell outside them becomes the selection first.
     const inside = store.getCellRanges().some((range) => {
-      const b = rangeBounds(range, store.getDisplayedColumns());
+      const b = store.getRangeBounds(range);
       return !!b && rowIndex >= b.top && rowIndex <= b.bottom && column.index >= b.left && column.index <= b.right;
     });
     if (!inside || store.getEditingCell()) store.setFocusedCell(rowIndex, column.colId);
@@ -663,7 +672,12 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
     });
   };
 
+  const onBlur = () => {
+    focusedElement.current = null;
+  };
+
   const onFocus = (event: FocusEvent<HTMLDivElement>) => {
+    focusedElement.current = event.target.matches('.gf-cell') ? event.target : null;
     // Tabbing into the grid lands on the scroll area; pass focus on to a cell.
     if (event.target !== event.currentTarget || !event.currentTarget.matches(':focus-visible')) return;
     if (store.getDisplayedRowCount() === 0) return;
@@ -808,6 +822,7 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
             onPaste={onPaste}
             onContextMenu={onContextMenu}
             onFocus={onFocus}
+            onBlur={onBlur}
           >
             <div
               className="gf-canvas"
@@ -817,6 +832,8 @@ function DataGridInner<TData>(props: DataGridProps<TData>, ref: ForwardedRef<Gri
                   height: fixedHeight + scrollMap.height,
                   // Lets a group header keep its label in view, clear of the pinned columns.
                   '--gf-left-width': `${displayed.leftWidth}px`,
+                  // Lets a tall cell keep its content in view, clear of what stays in place above it.
+                  '--gf-top-inset': `${metrics.total + topHeight}px`,
                 } as CSSProperties
               }
             >

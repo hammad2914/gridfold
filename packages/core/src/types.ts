@@ -170,6 +170,26 @@ export interface ValueSetterParams<TData = any, TValue = any> extends BaseParams
   colDef: ColDef<TData, TValue>;
 }
 
+/** Two rows, one right under the other, that may share a cell. */
+export interface SpanRowsParams<TData = any, TValue = any> extends BaseParams<TData> {
+  /** The value of the upper row. */
+  value: TValue;
+  /** The value of the row under it. */
+  nextValue: TValue;
+  /** The data of the upper row. */
+  data: TData;
+  /** The data of the row under it. */
+  nextData: TData;
+  /** The upper row. */
+  node: RowNode<TData>;
+  /** The row under it. */
+  nextNode: RowNode<TData>;
+  /** The column. */
+  column: Column<TData>;
+  /** The column's definition, with `defaultColDef` and `columnTypes` merged in. */
+  colDef: ColDef<TData, TValue>;
+}
+
 export interface AggFuncParams<TData = any> extends BaseParams<TData> {
   /** Values of every data row under the group, or of every row that passes the filters for the total row. */
   values: unknown[];
@@ -312,8 +332,13 @@ export interface ColDef<TData = any, TValue = any> {
   tooltipField?: string;
   /** Computes the cell's tooltip. */
   tooltipValueGetter?: (params: CellParams<TData, TValue>) => string | undefined;
-  /** Number of columns this cell covers. */
+  /** Number of columns this cell covers. It stops short of a column with `spanRows`. */
   colSpan?: (params: CellParams<TData, TValue>) => number;
+  /**
+   * Shows rows that follow each other with the same value as one tall cell. A function decides for each
+   * two rows whether they share a cell; `true` joins equal values, and leaves blank ones apart.
+   */
+  spanRows?: boolean | ((params: SpanRowsParams<TData, TValue>) => boolean);
 
   /* grouping and totals */
   /** Groups rows by this column. */
@@ -326,7 +351,7 @@ export interface ColDef<TData = any, TValue = any> {
   aggFunc?: AggFuncName | AggFunc<TData> | null;
 
   /* master/detail */
-  /** Master/detail: shows the expand button in this column. Defaults to the first column. */
+  /** Master/detail: shows the expand button in this column. Defaults to the first column without `spanRows`. */
   showDetailToggle?: boolean;
 }
 

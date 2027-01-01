@@ -7,7 +7,7 @@ test('the demo offers its grids by name', async ({ page }) => {
   await page.goto('/demo/');
   const grids = page.getByRole('navigation', { name: 'Demo grids' });
   await expect(grids.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
-  for (const name of ['Budget', 'Weather', 'Recipes', 'Library']) {
+  for (const name of ['Budget', 'Weather', 'Recipes', 'Timetable', 'Library']) {
     await grids.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByRole('grid', { name, exact: true })).toBeVisible();

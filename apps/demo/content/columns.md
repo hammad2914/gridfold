@@ -176,6 +176,44 @@ Often you do not need a component. These options style the built-in cell:
 }
 ```
 
+## Cells that span rows {#spanning-rows}
+
+{{badge Next release}}
+
+With `spanRows`, rows that follow each other with the same value show it once, in one tall cell. While you
+scroll through a long one, its value stays in view.
+
+{{example spanning-rows}}
+
+`true` joins equal values and leaves blank ones apart. Give a function to decide for yourself. It gets two
+rows, one right under the other, and returns true when they share the cell:
+
+```tsx
+{
+  field: 'room',
+  spanRows: (p) => p.value === p.nextValue && p.data.day === p.nextData.day,
+}
+```
+
+The rows keep their order, so sort them by the column first, or sort `rowData` yourself. When a sort or a
+filter moves the rows apart, so do their cells.
+
+A tall cell stands for all of its rows:
+
+- Editing, pasting, filling and <kbd>Delete</kbd> change every one of them, as one step to undo.
+  `setCellValue` still changes a single row.
+- Selecting any part of it selects all of it. Copied by itself, it gives its value once. Copied with other
+  cells, it gives its value on every line, as CSV export does.
+- The arrow keys pass it in one step, and <kbd>Tab</kbd> stops at it once.
+- The status bar counts it once.
+- `cellRenderer`, `cellClass` and the other callbacks are given its first row.
+
+Group rows, open detail rows and the end of a page always end a tall cell. Rows that stay in place, from
+`pinnedTopRows` and `pinnedBottomRows`, have none. A column does without them as well while it holds the
+arrow of [master/detail](/docs/master-detail/), and a `colSpan` stops before a column with `spanRows`.
+
+The [Timetable demo](/demo/timetable/) arranges one week by day, by teacher or by room this way.
+
 ## Saving the layout {#state}
 
 `getColumnState()` returns the width, place, visibility and pinning of every column. Keep it, and give it

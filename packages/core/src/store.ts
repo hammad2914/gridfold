@@ -22,6 +22,7 @@ import { RowLoader } from './loader';
 import { defaultLocaleText, type LocaleText } from './locale';
 import { findSeries } from './series';
 import { sortNodes, type SortColumn } from './sorting';
+import { RowSpans, type RowSpan } from './spans';
 import { parseTsv, toCsv, toTsv } from './text';
 import type {
   CellParams,
@@ -1327,6 +1328,110 @@ export class GridStore<TData = any> implements GridApi<TData> {
     return this.mIndexById(this.getRows()).get(id) ?? -1;
   }
 
+  /* ---------------- cells that several rows share ---------------- */
+
+  private mToggleColumn = memoLast((displayed: DisplayedColumns<TData>): string | null => {
+    const marked = displayed.all.find((c) => c.def.showDetailToggle);
+    const usable = displayed.all.filter((c) => !c.isSelection && !c.isAutoGroup);
+    return (marked ?? usable.find((c) => !c.def.spanRows) ?? usable[0])?.colId ?? null;
+  });
+
+  /** The column that carries the button to open a detail row, or null without master/detail. */
+  getDetailToggleColumn(): string | null {
+    return this.options.masterDetail ? this.mToggleColumn(this.getDisplayedColumns()) : null;
+  }
+
+  private mSpanColumns = memoLast((displayed: DisplayedColumns<TData>, toggleColId: string | null) =>
+    displayed.all.filter((c) => {
+      // Each row needs a button of its own, so the column that holds them has no tall cells.
+      return !!c.def.spanRows && !c.isSelection && !c.isAutoGroup && c.colId !== toggleColId;
+    })
+  );
+
+  /** The displayed columns in which rows can share a cell. */
+  getSpanColumns(): Column<TData>[] {
+    return this.mSpanColumns(this.getDisplayedColumns(), this.getDetailToggleColumn());
+  }
+
+  private mSpans = memoLast(
+    (
+      rows: RowNode<TData>[],
+      resolved: ResolvedColumns<TData>,
+      _cellVersion: number,
+      _refreshVersion: number
+    ): RowSpans =>
+      new RowSpans(rows.length, (colId, rowIndex) => {
+        const node = rows[rowIndex]!;
+        const nextNode = rows[rowIndex + 1]!;
+        if (node.kind !== 'data' || nextNode.kind !== 'data') return false;
+        const column = resolved.byId.get(colId)!;
+        const value = this.valueOf(column, node);
+        const nextValue = this.valueOf(column, nextNode);
+        const { spanRows } = column.def;
+        if (typeof spanRows !== 'function') return !isBlank(value) && valuesEqual(value, nextValue);
+        return !!spanRows({
+          value,
+          nextValue,
+          data: node.data!,
+          nextData: nextNode.data!,
+          node,
+          nextNode,
+          column: this.columnFor(column),
+          colDef: column.def,
+          api: this,
+          context: this.options.context,
+        });
+      })
+  );
+
+  /** The rows that share the cell at a place. Most cells have a row to themselves: then both ends are that row. */
+  getRowSpan(rowIndex: number, colId: string): RowSpan {
+    const rows = this.getRows();
+    if (rowIndex < 0 || rowIndex >= rows.length || !this.getSpanColumns().some((c) => c.colId === colId)) {
+      return { start: rowIndex, end: rowIndex };
+    }
+    return this.mSpans(rows, this.getResolved(), this.cellVersion, this.refreshVersion).at(colId, rowIndex);
+  }
+
+  /** The rows that share a row's cell in a column, that row included. */
+  private rowsOfCell(node: RowNode<TData>, colId: string): RowNode<TData>[] {
+    const index = this.getRowIndex(node.id);
+    const { start, end } = this.getRowSpan(index, colId);
+    return start === end ? [node] : this.getRows().slice(start, end + 1);
+  }
+
+  /** A rectangle made large enough to hold every tall cell it touches. */
+  private withWholeCells(bounds: RangeBounds): RangeBounds {
+    const columns = this.getSpanColumns().filter((c) => c.index >= bounds.left && c.index <= bounds.right);
+    const lastRow = this.getRows().length - 1;
+    let { top, bottom } = bounds;
+    if (columns.length === 0 || top < 0 || top > lastRow) return bounds;
+    // A tall cell can bring in rows that lie in a taller one of another column.
+    for (let grown = true; grown; ) {
+      grown = false;
+      for (const { colId } of columns) {
+        const { start } = this.getRowSpan(top, colId);
+        const { end } = this.getRowSpan(Math.min(bottom, lastRow), colId);
+        if (start < top) [top, grown] = [start, true];
+        if (end > bottom) [bottom, grown] = [end, true];
+      }
+    }
+    return { ...bounds, top, bottom };
+  }
+
+  /** The rectangle a range covers, with every tall cell it touches; null when a column is not displayed. */
+  getRangeBounds(range: CellRange): RangeBounds | null {
+    const bounds = rangeBounds(range, this.getDisplayedColumns());
+    return bounds && this.withWholeCells(bounds);
+  }
+
+  /** Whether a rectangle holds one cell and no more, however many rows share that cell. */
+  isOneCell(bounds: RangeBounds): boolean {
+    if (bounds.left !== bounds.right) return false;
+    const { start, end } = this.getRowSpan(bounds.top, this.getDisplayedColumns().all[bounds.left]!.colId);
+    return start === bounds.top && end === bounds.bottom;
+  }
+
   getRowNode(id: RowId | number): RowNode<TData> | null {
     const key = String(id);
     return this.nodeById.get(key) ?? this.getGroupTree()?.byId.get(key) ?? null;
@@ -2064,6 +2169,21 @@ export class GridStore<TData = any> implements GridApi<TData> {
       while (r >= 0 && r <= lastRow && rows[r]!.kind === 'detail') r += delta;
       return r < 0 || r > lastRow ? start : r;
     };
+    /** One cell up or down: past every row of a tall cell, or, when extending, of the ones selected with it. */
+    const stepCell = (delta: number): number => {
+      const at = columns[col]!.index;
+      const anchorId = extend ? (lastRange?.startColId ?? focus.colId) : null;
+      const other = (anchorId !== null ? this.getDisplayedColumns().byId.get(anchorId)?.index : undefined) ?? at;
+      const cell = this.withWholeCells({
+        top: row,
+        bottom: row,
+        left: Math.min(at, other),
+        right: Math.max(at, other),
+      });
+      const edge = delta < 0 ? cell.top : cell.bottom;
+      const next = step(edge, delta);
+      return next === edge ? row : next;
+    };
     const settle = (r: number, delta: number): number => {
       if (rows[r]!.kind !== 'detail') return r;
       const moved = step(r, delta);
@@ -2072,10 +2192,10 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
     switch (key) {
       case 'ArrowUp':
-        row = options.toEdge ? settle(0, 1) : step(row, -1);
+        row = options.toEdge ? settle(0, 1) : stepCell(-1);
         break;
       case 'ArrowDown':
-        row = options.toEdge ? settle(lastRow, -1) : step(row, 1);
+        row = options.toEdge ? settle(lastRow, -1) : stepCell(1);
         break;
       case 'ArrowLeft':
         col = options.toEdge ? 0 : Math.max(0, col - 1);
@@ -2098,21 +2218,24 @@ export class GridStore<TData = any> implements GridApi<TData> {
         row = settle(Math.min(lastRow, row + Math.max(1, options.pageRows ?? 10)), 1);
         break;
       case 'Tab':
-        if (options.backwards) {
-          if (col > 0) col--;
+        // A tall cell is visited once, in its first row.
+        do {
+          if (options.backwards) {
+            if (col > 0) col--;
+            else {
+              const previous = step(row, -1);
+              if (previous === row) return false;
+              row = previous;
+              col = lastCol;
+            }
+          } else if (col < lastCol) col++;
           else {
-            const previous = step(row, -1);
-            if (previous === row) return false;
-            row = previous;
-            col = lastCol;
+            const nextRow = step(row, 1);
+            if (nextRow === row) return false;
+            row = nextRow;
+            col = 0;
           }
-        } else if (col < lastCol) col++;
-        else {
-          const nextRow = step(row, 1);
-          if (nextRow === row) return false;
-          row = nextRow;
-          col = 0;
-        }
+        } while (this.getRowSpan(row, columns[col]!.colId).start !== row);
         break;
     }
 
@@ -2143,17 +2266,23 @@ export class GridStore<TData = any> implements GridApi<TData> {
     this.bridge.ensureColumnVisible?.(colId);
   }
 
-  /** Calls back for every cell in the ranges, once per cell. */
+  /**
+   * Calls back for every cell in the ranges, once per cell. A cell that rows share counts for each of
+   * them, or once, for its first row, with `asDrawn`.
+   */
   private forEachRangeCell(
-    callback: (node: RowNode<TData>, column: Column<TData>, rowIndex: number) => void
+    callback: (node: RowNode<TData>, column: Column<TData>, rowIndex: number) => void,
+    asDrawn = false
   ): number {
     const rows = this.getRows();
     const displayed = this.getDisplayedColumns();
     const ranges = this.state.ranges;
     const seen = ranges.length > 1 ? new Set<string>() : null;
+    const spanning = asDrawn ? new Set(this.getSpanColumns()) : null;
+    // Worked out before the first call, which may change a value and with it which rows share a cell.
+    const areas = ranges.map((range) => this.getRangeBounds(range));
     let cells = 0;
-    for (const range of ranges) {
-      const bounds = rangeBounds(range, displayed);
+    for (const bounds of areas) {
       if (!bounds) continue;
       const bottom = Math.min(bounds.bottom, rows.length - 1);
       for (let r = Math.max(0, bounds.top); r <= bottom; r++) {
@@ -2162,6 +2291,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
         for (let c = bounds.left; c <= bounds.right; c++) {
           const column = displayed.all[c]!;
           if (column.isSelection) continue;
+          if (spanning?.has(column) && this.getRowSpan(r, column.colId).start !== r) continue;
           if (seen) {
             const key = `${r}:${c}`;
             if (seen.has(key)) continue;
@@ -2175,12 +2305,24 @@ export class GridStore<TData = any> implements GridApi<TData> {
     return cells;
   }
 
+  /** Has the ranges name every row they cover, so those stay selected when a tall cell comes apart. */
+  private spellOutRanges(): void {
+    const ranges = this.state.ranges.map((range) => {
+      const bounds = this.getRangeBounds(range);
+      if (!bounds) return range;
+      const { top, bottom } = bounds;
+      return range.startRow <= range.endRow
+        ? { ...range, startRow: top, endRow: bottom }
+        : { ...range, startRow: bottom, endRow: top };
+    });
+    this.commitFocus(this.state.focusedCell, ranges);
+  }
+
   private rangeCellCount(): number {
     const rows = this.getRows().length;
-    const displayed = this.getDisplayedColumns();
     let total = 0;
     for (const range of this.state.ranges) {
-      const bounds = rangeBounds(range, displayed);
+      const bounds = this.getRangeBounds(range);
       if (bounds) total += (Math.min(bounds.bottom, rows - 1) - bounds.top + 1) * (bounds.right - bounds.left + 1);
     }
     return total;
@@ -2213,7 +2355,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
           if (value < min) min = value;
           if (value > max) max = value;
         }
-      });
+      }, true);
       // A sum of some of the cells would pass for the sum of them all.
       if (unloaded) return { cellCount, numberCount: 0, sum: 0, avg: null, min: null, max: null };
       return {
@@ -2251,17 +2393,18 @@ export class GridStore<TData = any> implements GridApi<TData> {
 
     if (ranges.length === 0) {
       const focus = this.state.focusedCell;
-      const node = focus ? rows[focus.rowIndex] : undefined;
+      const node = focus ? rows[this.getRowSpan(focus.rowIndex, focus.colId).start] : undefined;
       const column = focus ? resolved.byId.get(focus.colId) : undefined;
       return node && column ? this.clipboardText(column, node) : '';
     }
 
     const blocks: string[] = [];
     for (const range of ranges) {
-      const bounds = rangeBounds(range, displayed);
+      const bounds = this.getRangeBounds(range);
       if (!bounds) continue;
       const lines: string[][] = [];
-      const bottom = Math.min(bounds.bottom, rows.length - 1);
+      // One tall cell is copied as the one value it shows. Beside other cells its value goes with every row.
+      const bottom = this.isOneCell(bounds) ? bounds.top : Math.min(bounds.bottom, rows.length - 1);
       for (let r = Math.max(0, bounds.top); r <= bottom; r++) {
         const node = rows[r]!;
         if (node.kind === 'detail' || node.kind === 'loading') continue;
@@ -2301,15 +2444,24 @@ export class GridStore<TData = any> implements GridApi<TData> {
     const single = grid.length === 1 && grid[0]!.length === 1;
     if (single && this.state.ranges.length > 0) {
       this.runChangeBatch(() => {
+        this.spellOutRanges();
         this.forEachRangeCell((node, column) => write(node, column, grid[0]![0]!));
+      });
+      return;
+    }
+    const focus = this.state.focusedCell;
+    const cell = focus ? this.getRowSpan(focus.rowIndex, focus.colId) : null;
+    if (single && focus && cell && cell.end > cell.start) {
+      const column = displayed.byId.get(focus.colId)!;
+      this.runChangeBatch(() => {
+        for (const node of rows.slice(cell.start, cell.end + 1)) write(node, column, grid[0]![0]!);
       });
       return;
     }
 
     const lastRange = this.state.ranges[this.state.ranges.length - 1];
-    const bounds = lastRange ? rangeBounds(lastRange, displayed) : null;
-    const focus = this.state.focusedCell;
-    const top = bounds ? bounds.top : focus ? focus.rowIndex : -1;
+    const bounds = lastRange ? this.getRangeBounds(lastRange) : null;
+    const top = bounds ? bounds.top : cell ? cell.start : -1;
     const left = bounds ? bounds.left : focus ? (displayed.byId.get(focus.colId)?.index ?? -1) : -1;
     if (top < 0 || left < 0) return;
 
@@ -2351,7 +2503,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
   getFillRange(rowIndex: number, colId: string): CellRange | null {
     const range = this.state.ranges.length === 1 ? this.state.ranges[0]! : null;
     const displayed = this.getDisplayedColumns();
-    const bounds = range ? rangeBounds(range, displayed) : null;
+    const bounds = range ? this.getRangeBounds(range) : null;
     const target = displayed.byId.get(colId);
     if (!bounds || !target) return null;
     const row = Math.min(Math.max(0, rowIndex), this.getRows().length - 1);
@@ -2363,6 +2515,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
     if (rowsAway >= colsAway) {
       if (row > bounds.bottom) [top, bottom] = [bounds.bottom + 1, row];
       else [top, bottom] = [row, bounds.top - 1];
+      ({ top, bottom } = this.withWholeCells({ top, bottom, left, right }));
     } else if (target.index > bounds.right) [left, right] = [bounds.right + 1, target.index];
     else [left, right] = [target.index, bounds.left - 1];
     return {
@@ -2446,7 +2599,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
     const displayed = this.getDisplayedColumns();
     const target = this.getFillRange(rowIndex, colId);
     const to = target ? rangeBounds(target, displayed) : null;
-    const from = to ? rangeBounds(this.state.ranges[0]!, displayed) : null;
+    const from = to ? this.getRangeBounds(this.state.ranges[0]!) : null;
     if (!from || !to) return;
     this.batch(() => {
       this.fill(from, to, options.series);
@@ -2474,8 +2627,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
       return !!column && !column.isSelection && !column.isAutoGroup;
     };
     this.runChangeBatch(() => {
-      for (const range of this.state.ranges) {
-        const bounds = rangeBounds(range, displayed);
+      for (const bounds of this.state.ranges.map((range) => this.getRangeBounds(range))) {
         if (!bounds) continue;
         // The edge to copy is the first row or column that holds values: a range may start on a group row.
         let { top, bottom, left, right } = bounds;
@@ -2502,6 +2654,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
   clearRangeCells(): void {
     this.runChangeBatch(() => {
       if (this.state.ranges.length > 0) {
+        this.spellOutRanges();
         this.forEachRangeCell((node, column) => {
           if (node.kind === 'data' && this.isCellEditable(node, column.colId)) {
             this.setCellValue(node, column.colId, null, 'clear');
@@ -2512,7 +2665,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
       const focus = this.state.focusedCell;
       const node = focus ? this.getRows()[focus.rowIndex] : undefined;
       if (focus && node && this.isCellEditable(node, focus.colId)) {
-        this.setCellValue(node, focus.colId, null, 'clear');
+        this.setWholeCell(node, focus.colId, () => null, 'clear');
       }
     });
   }
@@ -2535,7 +2688,8 @@ export class GridStore<TData = any> implements GridApi<TData> {
   }
 
   startEditing(rowIndex: number, colId: string, initialKey: string | null = null): boolean {
-    const node = this.getRows()[rowIndex];
+    // A tall cell shows the value of its first row, so that is the one to edit.
+    const node = this.getRows()[this.getRowSpan(rowIndex, colId).start];
     if (!node || !this.isCellEditable(node, colId)) return false;
     const current = this.state.editing;
     if (current && current.rowId === node.id && current.colId === colId) return true;
@@ -2568,7 +2722,7 @@ export class GridStore<TData = any> implements GridApi<TData> {
       this.commit({ editing: null });
       if (!node || !resolved) return;
       if (!cancel && pending.set) {
-        this.setCellValue(node, resolved.colId, this.parseInput(resolved, node, pending.value), 'edit');
+        this.setWholeCell(node, resolved.colId, (row) => this.parseInput(resolved, row, pending.value), 'edit');
       }
       this.fire('onCellEditingStopped', this.cellParams(resolved, node));
     });
@@ -2622,6 +2776,26 @@ export class GridStore<TData = any> implements GridApi<TData> {
       default:
         return input;
     }
+  }
+
+  /** Writes to a row's cell, and to the other rows that share it where the user may edit them, as one step for undo. */
+  setWholeCell(
+    node: RowNode<TData>,
+    colId: string,
+    valueFor: (node: RowNode<TData>) => unknown,
+    source: ChangeSource
+  ): void {
+    // Found before the first change, which would take its row out of the cell.
+    const rows = this.rowsOfCell(node, colId);
+    if (rows.length === 1) {
+      this.setCellValue(node, colId, valueFor(node), source);
+      return;
+    }
+    this.runChangeBatch(() => {
+      for (const row of rows) {
+        if (row === node || this.isCellEditable(row, colId)) this.setCellValue(row, colId, valueFor(row), source);
+      }
+    });
   }
 
   setCellValue(node: RowNode<TData>, colId: string, newValue: unknown, source: ChangeSource = 'api'): boolean {
