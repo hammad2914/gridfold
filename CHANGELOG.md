@@ -3,6 +3,12 @@
 What changed in each version of `@gridfold/core` and `@gridfold/react`. Both packages always carry the
 same version. Before 1.0, a minor version (0.x) may change the API.
 
+## Unreleased
+
+- Sorting several columns at once is much faster on columns with few repeated values, and later columns
+  are now only sorted where earlier columns leave rows tied. Rows tied at `Infinity` also fall through to
+  the next sort column instead of stopping there. Sorting by unique values is no slower than before.
+
 ## 0.5.0 (2027-01-01)
 
 - Right-to-left layout: `rtl` turns the whole grid around for languages such as Arabic, Hebrew, Persian and

@@ -945,16 +945,22 @@ export class GridStore<TData = any> implements GridApi<TData> {
     return (node) => this.valueOf(resolved, node);
   }
 
+  /** The text the quick filter looks in, made once for a row and kept until the values change. */
   private quickTextOf(node: RowNode<TData>, resolved: ResolvedColumns<TData>): string {
-    const parts: string[] = [];
+    let text = '';
     for (const column of resolved.list) {
       if (column.isAutoGroup || column.isSelection) continue;
       const value = this.valueOf(column, node);
       const getText = column.def.getQuickFilterText;
-      const text = getText ? getText(this.cellParams(column, node, value)) : isBlank(value) ? '' : defaultFormat(value);
-      if (text) parts.push(text.toLowerCase());
+      const part = getText
+        ? getText(this.cellParams(column, node, value))
+        : isBlank(value)
+          ? ''
+          : defaultFormat(value);
+      // One string built up in place: an array for the parts and a join of it are not needed.
+      if (part) text = text === '' ? part.toLowerCase() : `${text}\n${part.toLowerCase()}`;
     }
-    return parts.join('\n');
+    return text;
   }
 
   /** The tests a data row must pass. `exceptColId` leaves one column's filter out. */
